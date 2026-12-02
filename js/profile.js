@@ -14,7 +14,7 @@ const GRADES=[[0,"Page"],[50,"Écuyer"],[150,"Chevalier"],[300,"Chevalier banner
 // Ajouts du lot 14 : ouvertures (leçons réussies de mémoire), menaces {ok, n, vus} (mode « Trouve la menace ») ;
 // la partie du tournoi en cours garde aussi sa pendule (pendule, temps), le duel aussi (dans duel.jeu).
 // Les anciennes données sont gardées telles quelles ; les champs absents prennent leur valeur par défaut.
-function defauts(){return {nom:"",xp:0,cote:600,serie:0,best:0,reussi:0,th:{},hist:[],vus:[],son:true,aRevoir:[],reussis:[],tournoi:{partie:null,bilan:{}},parties:[],pieces:"fantasy",plateau:"nuit",hauts:[],conseils:0,pleinEcran:true,etoiles:{},quete:null,coffres:0,conquis:[],joute:{best:0,n:0},finales:{},duel:null,duels:{v:0,d:0,n:0},duelArchive:null,ouvertures:{},menaces:{ok:0,n:0,vus:[]},jours:{},aides:true,voix:false};}
+function defauts(){return {nom:"",xp:0,cote:600,serie:0,best:0,reussi:0,th:{},hist:[],vus:[],son:true,aRevoir:[],reussis:[],tournoi:{partie:null,bilan:{}},parties:[],pieces:"fantasy",plateau:"nuit",hauts:[],conseils:0,pleinEcran:true,etoiles:{},quete:null,coffres:0,conquis:[],joute:{best:0,n:0},finales:{},duel:null,duels:{v:0,d:0,n:0},duelArchive:null,ouvertures:{},menaces:{ok:0,n:0,vus:[]},jours:{},aides:true,voix:false,vue:"3d"};}
 function migrer(o){
   const d=defauts(),s=Object.assign(d,o&&typeof o==="object"?o:{});
   for(const k of ["hist","vus","aRevoir","reussis","parties","hauts","conquis"])if(!Array.isArray(s[k]))s[k]=[];
