@@ -23,6 +23,8 @@ Problèmes : en plus des épreuves faites main, une sélection de la [base de pr
 
 Pièces illustrées : jeux « fantasy » et « celtic » de Maurizio Monge ([chess-art](https://github.com/maurimo/chess-art), licence MIT, texte dans `pieces/LICENSE-chess-art.txt`), récupérés depuis le dépôt de Lichess.
 
+Échiquier en 3D : [three.js](https://threejs.org) r180 (licence MIT, texte dans `vendor/three/LICENSE`), copié dans `vendor/three/`. Pièces 3D modélisées par script dans [Blender](https://www.blender.org) (`tools/blender/pieces.py`, exporté en `models/pieces.glb`, sous la licence du projet).
+
 Moteur : [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 lite (GPL-3), basé sur [Stockfish](https://github.com/official-stockfish/Stockfish).
 
 Règles du jeu : [chess.js](https://github.com/jhlywa/chess.js) (BSD-2). Polices : Uncial Antiqua, Nunito, Noto Sans Symbols 2 (SIL OFL).

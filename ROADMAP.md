@@ -132,3 +132,14 @@ Demande de Jean-François (2026-11-26) : un profil par joueur (Jean-François, E
 - ✅ Habillage : couleur du joueur, onglets avec icônes, parchemin clair pour les enfants, boutons en relief.
 - ✅ Testé dans Chromium : attribution de l'ancienne sauvegarde, changement de joueur, première leçon des pièces, adversaires et règles par profil, aucune erreur.
 - ⏳ Essai sur la tablette avec chacun ; le Marmiton n'est pas calibré par simulation ; la voix dépend des voix françaises installées sur la tablette.
+
+## Lot 16 — Échiquier en 3D ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-02) : « améliore avec three.js puis Blender ». Choix : 3D par défaut, 2D en option.
+- ✅ Vue en relief avec three.js (`js/board3d.js`, three.js r180 dans `vendor/three/`) : cadre en bois, ombres, reflets. L'échiquier 2D reste en dessous pour les règles : la 3D en est le miroir (cases choisies, points des coups, dernier coup, échec, pat, indices, flèches, coordonnées).
+- ✅ Pièces modélisées dans Blender par script (`tools/blender/pieces.py`, relançable avec Blender ou le module Python `bpy`) et exportées en `models/pieces.glb`.
+- ✅ Saut en arc, rebond à la pose, pièce choisie qui se soulève, prise qui s'efface, roi maté qui tombe ; étincelles et poussière placées sur la pièce 3D ; rien de tout cela avec `prefers-reduced-motion`.
+- ✅ Toucher et glisser au doigt sur la vue en relief (la case visée est calculée en 3D).
+- ✅ Réglage par joueur dans le blason (Apparence → Vue : « En relief (3D) » ou « À plat (2D) ») ; sans WebGL, retour automatique en 2D. Champ `vue` ajouté à la sauvegarde (absent = 3D).
+- ✅ Dessin seulement quand quelque chose bouge (économie de batterie).
+- ✅ Testé dans Chromium : partie au tournoi en blancs et en noirs (retournement), toucher et glisser, mat en 1 avec roi qui tombe, flèche de la solution, bascule 2D ↔ 3D, en 800×1280 et 360×660.
+- ⏳ Essai sur la tablette (fluidité, lisibilité des pièces blanches sur les cases claires) ; jeux de pièces 2D (fantaisie, celtiques) sans équivalent 3D.
