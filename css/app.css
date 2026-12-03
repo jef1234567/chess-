@@ -365,3 +365,18 @@ button.ouv.appris{border-color:#2f8f5b;background:#e8f6e9}
 .board.v3d .fleches{visibility:hidden}
 .board.v3d{overflow:visible;background:none;box-shadow:none}
 .board.v3d .sq{visibility:hidden}
+/* Lot 17 : l'échiquier d'abord. En 3D, le canvas prend toute la place libre (le cadre en bois est dans la scène). */
+body.v3d .plateau{width:100cqw;height:100cqh;padding:0;background:none;box-shadow:none}
+body.v3d .plateau::before{display:none}
+.mission>div:nth-child(2){flex:1;min-width:0}
+.outils{flex:none;display:flex;gap:6px;align-items:center}
+.outils button{min-height:36px;padding:4px 8px;font-size:.85rem;border-radius:10px}
+.bVue{display:flex;gap:2px;padding:3px!important}
+.bVue span{padding:3px 7px;border-radius:7px;color:var(--texte-doux)}
+body:not(.v3d) .bVue [data-v="2d"],body.v3d .bVue [data-v="3d"]{background:var(--or-pale);color:#2a1d08;font-weight:800}
+body.sans3d .bVue{display:none}
+.bPlus{min-width:40px;font-weight:800}
+/* Replié : en-tête, thèmes et liste des coups cachés ; restent le bandeau (tour de jeu), la pendule, l'échiquier, le message et les boutons. */
+body.replie .app:has(>section.jeu:not([hidden]),>section:not([hidden])>.jeu:not([hidden]))>header{display:none}
+body.replie .jeu>.chips,body.replie .jeu>.coups{display:none}
+@media (max-width:520px){body.replie .mission .theme-tag{display:none}}

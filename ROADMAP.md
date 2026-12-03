@@ -143,3 +143,11 @@ Demande de Jean-François (2026-12-02) : « améliore avec three.js puis Blender
 - ✅ Dessin seulement quand quelque chose bouge (économie de batterie).
 - ✅ Testé dans Chromium : partie au tournoi en blancs et en noirs (retournement), toucher et glisser, mat en 1 avec roi qui tombe, flèche de la solution, bascule 2D ↔ 3D, en 800×1280 et 360×660.
 - ⏳ Essai sur la tablette (fluidité, lisibilité des pièces blanches sur les cases claires) ; jeux de pièces 2D (fantaisie, celtiques) sans équivalent 3D.
+
+## Lot 17 — L'échiquier d'abord ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-03) : le jeu doit prendre la majorité de l'écran, choix 2D/3D en un toucher, le reste replié.
+- ✅ En 3D, la vue en relief occupe toute la place libre (plus de cadre CSS autour, caméra un peu plus haute) : l'échiquier prend toute la largeur en portrait et toute la hauteur en paysage.
+- ✅ Bouton « 2D | 3D » dans le bandeau de chaque écran de jeu (salle, tournoi, conseil, duel), enregistré pour le joueur comme le réglage du blason ; caché sans WebGL.
+- ✅ Bouton « ⋯ » : replié par défaut (en-tête, thèmes de la salle, liste des coups et niveau sur petit écran cachés) ; restent le tour de jeu, la pendule, l'échiquier, le message et les boutons. Choix gardé sur l'appareil (`salle-armes-replie`).
+- ✅ Testé dans Chromium en 412×892, 800×1280 et 1280×800 : coups joués au toucher en 3D, bascule 2D/3D, dépliage, aucune erreur ni défilement.
+- ⏳ Essai sur la tablette.
