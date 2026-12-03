@@ -14,7 +14,9 @@ const souris={x:0,y:0};
 const ray=new THREE.Raycaster(),plan=new THREE.Plane(new THREE.Vector3(0,1,0),-H);
 
 const veut3d=()=>typeof S==="object"&&S&&S.vue!=="2d";
-function webglOk(){try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}}
+const WEBGL=(()=>{try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}})();
+const webglOk=()=>WEBGL;
+document.body.classList.toggle("sans3d",!WEBGL);
 
 /* ---------- Scène ---------- */
 function creer(){
@@ -52,7 +54,7 @@ function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(
   // Vue du joueur, un peu penchée ; recul calculé pour que tout l'échiquier tienne, même en format étroit.
   // On recule jusqu'à ce que les quatre coins du cadre (et le haut des pièces du fond) tiennent dans l'image.
   const coins=[[-4.45,0,-4.45],[4.45,0,-4.45],[-4.45,0,4.45],[4.45,0,4.45],[-4,1.1,-4],[4,1.1,-4]].map(c=>new THREE.Vector3(...c));
-  for(let d=8;d<60;d+=.2){camera.position.set(0,d*.9,d*.44);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.34);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     if(coins.every(c=>{const v=c.clone().project(camera);return Math.abs(v.x)<=.985&&Math.abs(v.y)<=.985;}))break;}
   reveil();}
 
@@ -153,7 +155,7 @@ function majVue(){
   const veut=veut3d()&&webglOk();
   if(veut&&!renderer)creer();
   if(veut===actif){if(actif&&renderer.domElement.parentNode!==B){B.appendChild(renderer.domElement);derniereSig="";}return reveil();} // draw() vide l'échiquier
-  actif=veut;B.classList.toggle("v3d",actif);
+  actif=veut;B.classList.toggle("v3d",actif);document.body.classList.toggle("v3d",actif);
   if(actif){B.appendChild(renderer.domElement);derniereSig="";taille();}
   else if(renderer){renderer.domElement.remove();for(const m of meshes.values())scene.remove(m);meshes.clear();}
 }

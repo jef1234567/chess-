@@ -308,3 +308,19 @@ dReprendre().then(()=>{const m=location.hash.match(/duel=([A-Za-z0-9-]+)/);if(!m
   onglet("duel");if(D.code===c)return;if(!D.code){$("dCode").value=dJoli(c);$("dErreur").textContent="Touche « Rejoindre » pour entrer dans le duel.";}
   else $("dErreur").textContent="Un autre duel est en cours : quitte-le d'abord pour rejoindre celui-ci.";});
 if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));}
+
+/* Lot 17 : l'échiquier d'abord. Dans le bandeau de chaque écran de jeu : bascule 2D/3D en un toucher,
+   et « ⋯ » qui déplie ce qui ne sert pas à jouer (en-tête, thèmes, liste des coups, message complet). */
+(function(){
+  let replie=true;try{replie=localStorage.getItem("salle-armes-replie")!=="0";}catch(e){}
+  document.querySelectorAll(".jeu .mission").forEach(m=>{const o=document.createElement("div");o.className="outils";
+    o.innerHTML='<button type="button" class="bVue" aria-label="Changer de vue : à plat ou en relief"><span data-v="2d">2D</span><span data-v="3d">3D</span></button>'+
+      '<button type="button" class="bPlus" aria-label="Montrer ou cacher le reste">⋯</button>';m.appendChild(o);});
+  function maj(){document.body.classList.toggle("replie",replie);
+    document.querySelectorAll(".bPlus").forEach(b=>{b.setAttribute("aria-expanded",String(!replie));b.textContent=replie?"⋯":"✕";});}
+  document.addEventListener("click",e=>{
+    if(e.target.closest(".bVue")){S.vue=S.vue==="2d"?"3d":"2d";save();if(window.B3)B3.majVue();if(typeof majApparence==="function")majApparence();}
+    else if(e.target.closest(".bPlus")){replie=!replie;try{localStorage.setItem("salle-armes-replie",replie?"1":"0");}catch(err){}maj();}
+  });
+  maj();
+})();
