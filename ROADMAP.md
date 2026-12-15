@@ -136,7 +136,7 @@ Demande de Jean-François (2026-11-26) : un profil par joueur (Jean-François, E
 ## Lot 16 — Échiquier en 3D ✅ (sauf essai sur tablette)
 Demande de Jean-François (2026-12-02) : « améliore avec three.js puis Blender ». Choix : 3D par défaut, 2D en option.
 - ✅ Vue en relief avec three.js (`js/board3d.js`, three.js r180 dans `vendor/three/`) : cadre en bois, ombres, reflets. L'échiquier 2D reste en dessous pour les règles : la 3D en est le miroir (cases choisies, points des coups, dernier coup, échec, pat, indices, flèches, coordonnées).
-- ✅ Pièces modélisées dans Blender par script (`tools/blender/pieces.py`, relançable avec Blender ou le module Python `bpy`) et exportées en `models/pieces.glb`.
+- ✅ Pièces modélisées dans Blender par script (`tools/blender/pieces.py`, remplacé au lot 18, relançable avec Blender ou le module Python `bpy`) et exportées en `models/pieces.glb`.
 - ✅ Saut en arc, rebond à la pose, pièce choisie qui se soulève, prise qui s'efface, roi maté qui tombe ; étincelles et poussière placées sur la pièce 3D ; rien de tout cela avec `prefers-reduced-motion`.
 - ✅ Toucher et glisser au doigt sur la vue en relief (la case visée est calculée en 3D).
 - ✅ Réglage par joueur dans le blason (Apparence → Vue : « En relief (3D) » ou « À plat (2D) ») ; sans WebGL, retour automatique en 2D. Champ `vue` ajouté à la sauvegarde (absent = 3D).
@@ -151,3 +151,11 @@ Demande de Jean-François (2026-12-03) : le jeu doit prendre la majorité de l'�
 - ✅ Bouton « ⋯ » : replié par défaut (en-tête, thèmes de la salle, liste des coups et niveau sur petit écran cachés) ; restent le tour de jeu, la pendule, l'échiquier, le message et les boutons. Choix gardé sur l'appareil (`salle-armes-replie`).
 - ✅ Testé dans Chromium en 412×892, 800×1280 et 1280×800 : coups joués au toucher en 3D, bascule 2D/3D, dépliage, aucune erreur ni défilement.
 - ⏳ Essai sur la tablette.
+
+## Lot 18 — Le jeu de Flo, et les prises éjectées ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-15) : remplacer le plateau 3D par le jeu modélisé par Flo (fichier FBX), et éjecter du plateau les pièces prises.
+- ✅ `tools/blender/source/chess.fbx` (plateau + 32 pièces, par Flo, CC BY 4.0) converti par `tools/blender/plateau.py` en `models/plateau.glb` (1,8 Mo) : une case = 1, a1 sombre, cavaliers vers +x, pièces lourdes simplifiées à 5 000 sommets, couleurs réglées dans le script (textures absentes du FBX : ivoire et cuivre, noir et or, cases érable et noyer). Remplace `pieces.py` et `pieces.glb`.
+- ✅ En 3D, les cases du modèle restent visibles ; marques, flèches et coordonnées sont peintes sur un calque transparent par-dessus.
+- ✅ Pièce prise éjectée : quand l'attaquant arrive, elle s'envole en tournoyant vers le bord le plus proche (poussée dans le sens de l'attaque), puis tombe hors du plateau et s'efface ; temps simulé, donc même trajet si l'appareil rame. En 2D, même idée (vol en tournoyant hors de l'échiquier). Rien avec `prefers-reduced-motion`.
+- ✅ Testé dans Chromium : prise exd5 en 3D et en 2D, a1 sombre, aucune erreur ; `verifier-cache.js` vert.
+- ⏳ Essai sur la tablette (fluidité avec les pièces plus détaillées).

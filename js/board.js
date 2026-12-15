@@ -111,9 +111,14 @@ function animMove(m){
   if(cap){ // la pièce prise éclate quand l'attaquant arrive
     setTimeout(()=>{const[x,y,w]=centre(cap);SON.prise();
       eclats(x,y,w,cap.classList.contains("w")?["#f6f1e3","#d9d2bf","#fffdf5"]:["#2a2638","#4a4458","#6b6380"]);burst(x,y,16,["#e3b84b","#f3dc94","#ffffff"]);
-      if(!REDUIT()&&cap.animate){cap.animate([{opacity:1,transform:cap.style.transform},{opacity:0,transform:cap.style.transform+" scale(1.4)"}],{duration:200,fill:"forwards"});
+      let vol=0;
+      if(!REDUIT()&&cap.animate){ // la pièce prise est éjectée du plateau, poussée dans le sens de l'attaque
+        const[a1,b1]=xy(m.from),[a2,b2]=xy(capSq),n=Math.hypot(a2-a1,b2-b1)||1,dx=(a2-a1)/n,dy=(b2-b1)/n,tr=cap.style.transform,sens=Math.random()<.5?-1:1;vol=650;
+        cap.style.zIndex=5;
+        cap.animate([{opacity:1,transform:tr},{opacity:1,transform:`${tr} translate(${dx*250}%,${dy*250-120}%) rotate(${sens*300}deg) scale(1.15)`,offset:.45},
+          {opacity:0,transform:`${tr} translate(${dx*600}%,${dy*600+80}%) rotate(${sens*720}deg) scale(.8)`}],{duration:vol,easing:"cubic-bezier(.2,.6,.4,1)",fill:"forwards"});
         $("plateau").animate([{transform:"none"},{transform:"translate(2px,-3px)"},{transform:"translate(-3px,2px)"},{transform:"none"}],{duration:220});}
-      setTimeout(()=>cap.remove(),210);},Math.max(0,dur-60));
+      setTimeout(()=>cap.remove(),vol+10);},Math.max(0,dur-60));
   } else setTimeout(()=>SON.coup(),Math.max(0,dur-40));
   if(m.san.includes("+")&&!m.san.includes("#"))setTimeout(()=>SON.echec(),dur);
   if(m.promotion){setTimeout(()=>{if(e)e.innerHTML=pieceHTML(m.color,m.promotion);},dur);}
