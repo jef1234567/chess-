@@ -1,6 +1,7 @@
 /* Échiquier en 3D (three.js) : un miroir de l'échiquier 2D de board.js.
    Les cases, les pièces et les règles restent dans le DOM (invisible en 3D) : ce module lit leur état
-   et le dessine en relief. Les pièces sont modélisées dans Blender (tools/blender/pieces.py → models/pieces.glb).
+   et le dessine en relief. Plateau et pièces : models/plateau.glb (converti par tools/blender/plateau.py) ;
+   en attendant son chargement, un cadre simple et des cylindres. Les pièces prises sont éjectées du plateau.
    Seul module ES du jeu : three.js n'existe plus qu'en module. Réglage par joueur : S.vue ("3d" ou "2d"). */
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
@@ -8,8 +9,9 @@ import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 
 const H=.08; // hauteur du dessus de l'échiquier
 const GLYTYPE={"♚":"k","♛":"q","♜":"r","♝":"b","♞":"n","♟":"p"};
-let renderer,scene,camera,dessus,tex,ctx2,geos=null,mats,actif=false,boucle=false,derniereSig="",calme=0;
+let renderer,scene,camera,dessus,tex,ctx2,modeles=null,mats,cadre,liseré,actif=false,boucle=false,derniereSig="",calme=0;
 const meshes=new Map(); // élément .pc du DOM → pièce 3D
+const ejectees=[]; // pièces prises en vol hors du plateau
 const souris={x:0,y:0};
 const ray=new THREE.Raycaster(),plan=new THREE.Plane(new THREE.Vector3(0,1,0),-H);
 
@@ -34,16 +36,19 @@ function creer(){
   scene.add(sol);
   // Cadre en bois et dessus peint (cases, marques, flèches) sur une texture.
   const bois=new THREE.MeshStandardMaterial({color:0x4a2a12,roughness:.5,metalness:.05});
-  const cadre=new THREE.Mesh(new THREE.BoxGeometry(8.9,.5,8.9),bois);cadre.position.y=H-.25-.002;cadre.receiveShadow=true;scene.add(cadre);
-  const liseré=new THREE.Mesh(new THREE.BoxGeometry(8.24,.04,8.24),new THREE.MeshStandardMaterial({color:0xe3b84b,roughness:.3,metalness:.8}));liseré.position.y=H-.03;scene.add(liseré);
+  cadre=new THREE.Mesh(new THREE.BoxGeometry(8.9,.5,8.9),bois);cadre.position.y=H-.25-.002;cadre.receiveShadow=true;scene.add(cadre);
+  liseré=new THREE.Mesh(new THREE.BoxGeometry(8.24,.04,8.24),new THREE.MeshStandardMaterial({color:0xe3b84b,roughness:.3,metalness:.8}));liseré.position.y=H-.03;scene.add(liseré);
   const c=document.createElement("canvas");c.width=c.height=1024;ctx2=c.getContext("2d");
   tex=new THREE.CanvasTexture(c);tex.colorSpace=THREE.SRGBColorSpace;tex.anisotropy=renderer.capabilities.getMaxAnisotropy();
-  dessus=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshStandardMaterial({map:tex,roughness:.45,metalness:0}));
+  dessus=new THREE.Mesh(new THREE.PlaneGeometry(8,8),new THREE.MeshStandardMaterial({map:tex,roughness:.45,metalness:0,transparent:true}));
   dessus.rotation.x=-Math.PI/2;dessus.position.y=H;dessus.receiveShadow=true;scene.add(dessus);
   mats={w:new THREE.MeshStandardMaterial({color:0xf1dfb6,roughness:.3,metalness:0}),
         b:new THREE.MeshStandardMaterial({color:0x2c2533,roughness:.28,metalness:.1})};
-  new GLTFLoader().load("models/pieces.glb",g=>{geos={};g.scene.traverse(o=>{if(o.isMesh)geos[o.name.toLowerCase()]=o.geometry;});
-    for(const m of meshes.values())habiller(m);reveil();},undefined,()=>{geos=null;});
+  new GLTFLoader().load("models/plateau.glb",g=>{const tous={};g.scene.traverse(o=>{if(/^([wb][KQRBNP]|Plateau)$/.test(o.name))tous[o.name]=o;});
+    if(!tous.Plateau)return;
+    tous.Plateau.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});tous.Plateau.position.set(0,H,0);scene.add(tous.Plateau);
+    cadre.visible=liseré.visible=false;dessus.position.y=H+.003;dessus.receiveShadow=false;dessus.material.depthWrite=false;
+    modeles=tous;derniereSig="";for(const m of meshes.values())habiller(m);taille();},undefined,()=>{modeles=null;});
   new ResizeObserver(taille).observe(B);
   new MutationObserver(reveil).observe(B,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
   B.addEventListener("pointermove",e=>{souris.x=e.clientX;souris.y=e.clientY;if(actif)reveil();},true);
@@ -53,7 +58,8 @@ function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(
   renderer.setSize(w,h,false);camera.aspect=w/h;
   // Vue du joueur, un peu penchée ; recul calculé pour que tout l'échiquier tienne, même en format étroit.
   // On recule jusqu'à ce que les quatre coins du cadre (et le haut des pièces du fond) tiennent dans l'image.
-  const coins=[[-4.45,0,-4.45],[4.45,0,-4.45],[-4.45,0,4.45],[4.45,0,4.45],[-4,1.1,-4],[4,1.1,-4]].map(c=>new THREE.Vector3(...c));
+  const b=modeles?4.62:4.45,hp=modeles?2.3:1.1;
+  const coins=[[-b,0,-b],[b,0,-b],[-b,0,b],[b,0,b],[-4,hp,-3.5],[4,hp,-3.5]].map(c=>new THREE.Vector3(...c));
   for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.34);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     if(coins.every(c=>{const v=c.clone().project(camera);return Math.abs(v.x)<=.985&&Math.abs(v.y)<=.985;}))break;}
   reveil();}
@@ -70,10 +76,13 @@ function ecran(x,y,z){const rc=B.getBoundingClientRect(),v=new THREE.Vector3(x,y
 /* ---------- Pièces ---------- */
 function typeDe(el){const i=el.querySelector("img");if(i){const m=/([wb])([KQRBNP])\.svg/.exec(i.src);if(m)return m[2].toLowerCase();}
   const s=el.textContent.trim()[0];return GLYTYPE[s]||"p";}
-function habiller(m){const g=geos&&geos[m.userData.t];m.geometry=g||new THREE.CylinderGeometry(.25,.32,.5,24).translate(0,.25,0);}
+const CYL=new THREE.CylinderGeometry(.25,.32,.5,24).translate(0,.25,0);
+function habiller(m){const u=m.userData,mod=modeles&&modeles[u.coul+u.t.toUpperCase()];m.clear();
+  const c=mod?mod.clone():new THREE.Mesh(CYL,mats[u.coul]);c.position.set(0,0,0);c.rotation.set(0,0,0);
+  c.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});m.add(c);}
 function nouvelle(el){const coul=el.classList.contains("b")?"b":"w";
-  const m=new THREE.Mesh(undefined,mats[coul]);m.castShadow=true;m.receiveShadow=true;
-  m.userData={t:typeDe(el),coul,sq:null,anim:null,leve:0};habiller(m);m.scale.setScalar(1.05);scene.add(m);meshes.set(el,m);return m;}
+  const m=new THREE.Group();
+  m.userData={t:typeDe(el),coul,sq:null,anim:null,leve:0};habiller(m);scene.add(m);meshes.set(el,m);return m;}
 function orienter(m){ // cavaliers tournés vers l'adversaire, de trois quarts pour voir la tête
   const bas=(m.userData.coul==="w")!==flip;m.rotation.y=m.userData.t==="n"?(bas?Math.PI/2-.55:-Math.PI/2+.55):(bas?0:Math.PI);}
 
@@ -96,17 +105,36 @@ function sync(t){
       m.position.set(a.de.x+(x-a.de.x)*e,H+Math.sin(Math.PI*k)*a.haut+u.leve,a.de.z+(z-a.de.z)*e);
       if(k>=1){u.anim=null;if(!REDUIT())u.rebond=t;}occupe=true;}
     else m.position.set(x,H+u.leve,z);
-    if(u.rebond){const k=(t-u.rebond)/220;if(k>=1){u.rebond=0;m.scale.setScalar(1.05);}else{const s=1-.12*Math.sin(Math.PI*k)*(1-k);m.scale.set(1.05/Math.sqrt(s),1.05*s,1.05/Math.sqrt(s));occupe=true;}}
+    if(u.rebond){const k=(t-u.rebond)/220;if(k>=1){u.rebond=0;m.scale.setScalar(1);}else{const s=1-.12*Math.sin(Math.PI*k)*(1-k);m.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));occupe=true;}}
     if(u.tombe){const k=Math.min(1,(t-u.tombe)/900);m.rotation.z=(k<.3?-.2*k/.3:-.2+(1.45)*((k-.3)/.7))*(u.coul==="w"?1:-1);if(k<1)occupe=true;}
   }
-  // Pièces sorties du jeu : la prise disparaît en grossissant, le reste (nouvelle position) s'efface tout de suite.
+  // Pièces sorties du jeu. Une prise (encore dans le DOM le temps de l'animation 2D) attend que l'attaquant
+  // arrive sur sa case, puis elle est éjectée du plateau. Le reste (nouvelle position) s'efface tout de suite.
   for(const[el,m]of meshes){if(vus.has(el))continue;const u=m.userData;
-    if(el.isConnected){u.prise=u.prise||t;occupe=true;continue;}
-    if(u.prise&&!REDUIT()&&!u.fin){u.fin=t;}
-    if(u.fin&&t-u.fin<200){const k=(t-u.fin)/200;m.scale.setScalar(1.05*(1+.4*k));m.material=m.material.clone();m.material.transparent=true;m.material.opacity=1-k;occupe=true;continue;}
-    scene.remove(m);meshes.delete(el);}
+    if(el.isConnected&&!REDUIT()){
+      if(!u.prise){u.prise=t;u.att=null;for(const m2 of meshes.values())if(m2!==m&&m2.userData.sq===u.sq)u.att=m2;
+        const an=u.att&&u.att.userData.anim;u.de=an?an.de.clone():null;}
+      const a=u.att&&u.att.userData.anim,arrive=u.att?!a||(t-a.t0)/a.dur>.8:false;
+      if(!arrive&&t-u.prise<1500){occupe=true;continue;}}
+    else if(!u.prise||REDUIT()){scene.remove(m);meshes.delete(el);continue;}
+    ejecter(m,t);meshes.delete(el);occupe=true;}
+  for(let i=ejectees.length-1;i>=0;i--)if(vol(ejectees[i],t))occupe=true;else{scene.remove(ejectees[i]);ejectees.splice(i,1);}
   return occupe;
 }
+/* Éjection : la pièce prise part en tournoyant, poussée dans le sens de l'attaque, et sort du plateau. */
+function ejecter(m,t){const u=m.userData,de=u.de;
+  let dx=0,dz=0;if(de){dx=m.position.x-de.x;dz=m.position.z-de.z;const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;}
+  // surtout vers le bord le plus proche (gauche ou droite) : la pièce reste visible et ne traverse pas les autres
+  dx+=1.6*(Math.sign(m.position.x)||(Math.random()<.5?-1:1));dz*=.5;
+  const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
+  m.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone();}});
+  u.vol={t0:t,tp:t,p:m.position.clone(),v:new THREE.Vector3(dx*5,7,dz*5),axe:new THREE.Vector3(dz,0,-dx),w:9+Math.random()*5};
+  ejectees.push(m);}
+function vol(m,t){const v=m.userData.vol,dt=Math.min(.05,(t-v.tp)/1000),age=(v.age=(v.age||0)+dt);v.tp=t; // temps simulé : même trajet si l'appareil rame
+  v.v.y-=16*dt;v.p.addScaledVector(v.v,dt);m.position.copy(v.p);m.rotateOnWorldAxis(v.axe,v.w*dt);
+  const fade=Math.max(0,Math.min(1,(age-.8)/.4));
+  m.traverse(o=>{if(o.isMesh)for(const x of[].concat(o.material)){x.transparent=fade>0;x.opacity=1-fade;}});
+  return age<1.2;}
 
 /* ---------- Dessus de l'échiquier : cases, marques, coordonnées, flèches ---------- */
 function signature(){let s=flip+"|"+getComputedStyle(document.documentElement).getPropertyValue("--case-claire")+getComputedStyle(document.documentElement).getPropertyValue("--case-sombre");
@@ -114,11 +142,14 @@ function signature(){let s=flip+"|"+getComputedStyle(document.documentElement).g
   const f=$("fl");if(f)for(const l of f.querySelectorAll("line"))s+=l.getAttribute("x1")+l.getAttribute("y1")+l.getAttribute("x2")+l.getAttribute("y2")+l.getAttribute("stroke");
   return s;}
 function peindre(t){
-  const c=ctx2,u=128,cs=getComputedStyle(document.documentElement),cl=cs.getPropertyValue("--case-claire").trim()||"#d6cfbd",sb=cs.getPropertyValue("--case-sombre").trim()||"#56739a";
+  const c=ctx2,u=128,cs=getComputedStyle(document.documentElement);
+  // Avec le plateau modélisé, les cases sont dans le modèle : on ne peint ici que les marques, sur fond transparent.
+  const cl=modeles?"#f0dcb8":cs.getPropertyValue("--case-claire").trim()||"#d6cfbd",sb=modeles?"#5a3518":cs.getPropertyValue("--case-sombre").trim()||"#56739a";
   const puls=.5+.5*Math.sin(t/260);let anime=false;
+  if(modeles)c.clearRect(0,0,8*u,8*u);
   for(const q of B.querySelectorAll(".sq")){const[cc,r]=xy(q.dataset.sq),x=cc*u,y=r*u,k=q.classList;
-    c.fillStyle=k.contains("l")?cl:sb;c.fillRect(x,y,u,u);
-    const g=c.createLinearGradient(x,y,x+u,y+u);g.addColorStop(0,"#ffffff18");g.addColorStop(1,"#00000014");c.fillStyle=g;c.fillRect(x,y,u,u);
+    if(!modeles){c.fillStyle=k.contains("l")?cl:sb;c.fillRect(x,y,u,u);
+      const g=c.createLinearGradient(x,y,x+u,y+u);g.addColorStop(0,"#ffffff18");g.addColorStop(1,"#00000014");c.fillStyle=g;c.fillRect(x,y,u,u);}
     if(k.contains("last")){c.fillStyle="#e3b84b55";c.fillRect(x,y,u,u);}
     if(k.contains("sel")){c.fillStyle="#e3b84b88";c.fillRect(x,y,u,u);c.strokeStyle="#f3dc94";c.lineWidth=8;c.strokeRect(x+4,y+4,u-8,u-8);}
     if(k.contains("hint")){anime=true;c.fillStyle=`rgba(255,240,170,${.25+.45*puls})`;c.fillRect(x,y,u,u);}
@@ -157,7 +188,7 @@ function majVue(){
   if(veut===actif){if(actif&&renderer.domElement.parentNode!==B){B.appendChild(renderer.domElement);derniereSig="";}return reveil();} // draw() vide l'échiquier
   actif=veut;B.classList.toggle("v3d",actif);document.body.classList.toggle("v3d",actif);
   if(actif){B.appendChild(renderer.domElement);derniereSig="";taille();}
-  else if(renderer){renderer.domElement.remove();for(const m of meshes.values())scene.remove(m);meshes.clear();}
+  else if(renderer){renderer.domElement.remove();for(const m of[...meshes.values(),...ejectees])scene.remove(m);meshes.clear();ejectees.length=0;}
 }
 
 /* Branchements sur board.js et app.js (scripts classiques, fonctions globales). */
