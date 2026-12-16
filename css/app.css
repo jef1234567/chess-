@@ -399,3 +399,6 @@ body.replie .outils .deplie{display:none}
 .bRejoue,.bFilm,.bMus,.bSon2{min-width:38px;font-weight:800}
 @media (prefers-reduced-motion:reduce){.sq .dot,.sq .ring,.pc.enEchec>*,.sq .eclat{animation:none!important}}
 @media (max-width:480px){body.replie .outils .bFilm{display:none}.outils{gap:4px}.outils button{padding:4px 6px}.bRejoue,.bFilm,.bMus,.bSon2{min-width:34px}}
+/* Lot 20 : vue libre en 3D, bouton pour revenir à la vue normale */
+.bRecentre{display:none;min-width:36px;font-weight:800}
+body.v3d.vueBougee .bRecentre{display:inline-block}
