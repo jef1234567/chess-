@@ -10,6 +10,8 @@ import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 const H=.08; // hauteur du dessus de l'échiquier
 const GLYTYPE={"♚":"k","♛":"q","♜":"r","♝":"b","♞":"n","♟":"p"};
 let renderer,scene,camera,dessus,tex,ctx2,modeles=null,mats,cadre,liseré,actif=false,boucle=false,derniereSig="",calme=0;
+// Lot 19 : lumières de l'ambiance, caméra (secousse à la prise, tour du roi au mat), halo d'échec, éclat de promotion.
+let hemi,sol,bougie,halo,eclat,secousse=0,orbite=null;const camBase={p:new THREE.Vector3(),c:new THREE.Vector3(0,0,.3)};
 const meshes=new Map(); // élément .pc du DOM → pièce 3D
 const ejectees=[]; // pièces prises en vol hors du plateau
 const souris={x:0,y:0};
@@ -30,10 +32,13 @@ function creer(){
   scene=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose();scene.environmentIntensity=.6;
   camera=new THREE.PerspectiveCamera(32,1,.1,100);
-  scene.add(new THREE.HemisphereLight(0xfff4e0,0x2a3557,.35));
-  const sol=new THREE.DirectionalLight(0xfff1d6,1.8);sol.position.set(-5,7,2.5);sol.castShadow=true;
+  hemi=new THREE.HemisphereLight(0xfff4e0,0x2a3557,.35);scene.add(hemi);
+  sol=new THREE.DirectionalLight(0xfff1d6,1.8);sol.position.set(-5,7,2.5);sol.castShadow=true;
   sol.shadow.mapSize.set(1024,1024);Object.assign(sol.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});sol.shadow.bias=-.0005;sol.shadow.normalBias=.02;
   scene.add(sol);
+  bougie=new THREE.PointLight(0xff9a3c,0,16,1.6);bougie.position.set(4.6,2.4,-1.2);scene.add(bougie); // toujours là (éteinte) : pas de recompilation des matériaux
+  halo=lueur(255,40,30);eclat=lueur(255,225,140);
+  ambiance();
   // Cadre en bois et dessus peint (cases, marques, flèches) sur une texture.
   const bois=new THREE.MeshStandardMaterial({color:0x4a2a12,roughness:.5,metalness:.05});
   cadre=new THREE.Mesh(new THREE.BoxGeometry(8.9,.5,8.9),bois);cadre.position.y=H-.25-.002;cadre.receiveShadow=true;scene.add(cadre);
@@ -52,8 +57,27 @@ function creer(){
   new ResizeObserver(taille).observe(B);
   new MutationObserver(reveil).observe(B,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
   B.addEventListener("pointermove",e=>{souris.x=e.clientX;souris.y=e.clientY;if(actif)reveil();},true);
-  B.addEventListener("pointerdown",e=>{souris.x=e.clientX;souris.y=e.clientY;},true);
+  B.addEventListener("pointerdown",e=>{souris.x=e.clientX;souris.y=e.clientY;
+    if(orbite){orbite=null;cameraMaj(performance.now());camera.updateMatrixWorld();reveil();}},true); // on touche pour jouer : la caméra revient tout de suite
 }
+function lueur(r,g,b){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),d=x.createRadialGradient(64,64,0,64,64,64);
+  d.addColorStop(0,`rgba(${r},${g},${b},1)`);d.addColorStop(.35,`rgba(${r},${g},${b},.45)`);d.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=d;x.fillRect(0,0,128,128);
+  const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
+  const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.visible=false;s.renderOrder=5;scene.add(s);return s;}
+/* Ambiances (réglage S.decor) : jour (la salle d'armes), nuit (clair de lune), bougie (lueur chaude qui vacille). */
+const AMB={jour:{h:.35,hc:0xfff4e0,s:1.8,sc:0xfff1d6,env:.6,expo:.82,b:0},
+  nuit:{h:.22,hc:0x9db4ff,s:.95,sc:0xb4c8ff,env:.28,expo:.78,b:0},
+  bougie:{h:.06,hc:0xffc890,s:.3,sc:0xffb070,env:.14,expo:.9,b:26}};
+function amb(){return AMB[typeof S==="object"&&S&&S.decor]||AMB.jour;}
+function ambiance(){if(!renderer)return;const a=amb();hemi.intensity=a.h;hemi.color.setHex(a.hc);sol.intensity=a.s;sol.color.setHex(a.sc);
+  scene.environmentIntensity=a.env;renderer.toneMappingExposure=a.expo;bougie.intensity=a.b;reveil();}
+function cameraMaj(t){ // la caméra part de sa place normale (camBase) ; secousse et tour du roi s'y ajoutent
+  const pos=camBase.p.clone(),vise=camBase.c.clone();let occ=false;
+  if(orbite){const k=(t-orbite.t0)/orbite.dur;
+    if(k>=1)orbite=null;else{occ=true;const e=k<.18?k/.18:k>.78?(1-k)/.22:1,s=e*e*(3-2*e),ang=orbite.a0+(k-.1)*2.2;
+      pos.lerp(new THREE.Vector3(orbite.x*.5+Math.sin(ang)*8,7.5,orbite.z*.5+Math.cos(ang)*8),s);vise.lerp(new THREE.Vector3(orbite.x*.6,.6,orbite.z*.6),s);}}
+  if(secousse){const k=(t-secousse)/380;if(k>=1)secousse=0;else{occ=true;const a=.07*(1-k)*(1-k);pos.x+=Math.sin(t*.11)*a;pos.y+=Math.cos(t*.13)*a;pos.z+=Math.sin(t*.07)*a*.5;}}
+  camera.position.copy(pos);camera.lookAt(vise);return occ;}
 function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;
   // Vue du joueur, un peu penchée ; recul calculé pour que tout l'échiquier tienne, même en format étroit.
@@ -62,7 +86,7 @@ function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(
   const coins=[[-b,0,-b],[b,0,-b],[-b,0,b],[b,0,b],[-4,hp,-3.5],[4,hp,-3.5]].map(c=>new THREE.Vector3(...c));
   for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.34);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     if(coins.every(c=>{const v=c.clone().project(camera);return Math.abs(v.x)<=.985&&Math.abs(v.y)<=.985;}))break;}
-  reveil();}
+  camBase.p.copy(camera.position);reveil();}
 
 /* ---------- Correspondance case ↔ position ---------- */
 function versXZ(sq){const[c,r]=xy(sq);return[c-3.5,r-3.5];}
@@ -77,7 +101,7 @@ function ecran(x,y,z){const rc=B.getBoundingClientRect(),v=new THREE.Vector3(x,y
 function typeDe(el){const i=el.querySelector("img");if(i){const m=/([wb])([KQRBNP])\.svg/.exec(i.src);if(m)return m[2].toLowerCase();}
   const s=el.textContent.trim()[0];return GLYTYPE[s]||"p";}
 const CYL=new THREE.CylinderGeometry(.25,.32,.5,24).translate(0,.25,0);
-function habiller(m){const u=m.userData,mod=modeles&&modeles[u.coul+u.t.toUpperCase()];m.clear();
+function habiller(m){const u=m.userData,mod=modeles&&modeles[u.coul+u.t.toUpperCase()];m.clear();u.propre=false;u.rouge=false;
   const c=mod?mod.clone():new THREE.Mesh(CYL,mats[u.coul]);c.position.set(0,0,0);c.rotation.set(0,0,0);
   c.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});m.add(c);}
 function nouvelle(el){const coul=el.classList.contains("b")?"b":"w";
@@ -88,10 +112,10 @@ function orienter(m){ // cavaliers tournés vers l'adversaire, de trois quarts p
 
 function sync(t){
   const vus=new Set(),dragEl=typeof glis!=="undefined"&&glis&&glis.bouge?glis.el:null;
-  let occupe=false;
+  let occupe=false,haloSur=null,haloP=0;
   for(const[sq,el]of Object.entries(pieces)){if(!el)continue;vus.add(el);
     const m=meshes.get(el)||nouvelle(el),u=m.userData;
-    const ty=typeDe(el);if(ty!==u.t){u.t=ty;habiller(m);}
+    const ty=typeDe(el);if(ty!==u.t){u.t=ty;habiller(m);if(u.sq!==null&&!REDUIT())u.promo=t;}
     orienter(m);
     if(el===dragEl){const p=pointeur(souris.x,souris.y);if(p)m.position.set(p.x,H+.35,p.z-.25);u.sq=sq;u.drag=true;occupe=true;continue;}
     const[x,z]=versXZ(sq);
@@ -106,8 +130,18 @@ function sync(t){
       if(k>=1){u.anim=null;if(!REDUIT())u.rebond=t;}occupe=true;}
     else m.position.set(x,H+u.leve,z);
     if(u.rebond){const k=(t-u.rebond)/220;if(k>=1){u.rebond=0;m.scale.setScalar(1);}else{const s=1-.12*Math.sin(Math.PI*k)*(1-k);m.scale.set(1/Math.sqrt(s),s,1/Math.sqrt(s));occupe=true;}}
-    if(u.tombe){const k=Math.min(1,(t-u.tombe)/900);m.rotation.z=(k<.3?-.2*k/.3:-.2+(1.45)*((k-.3)/.7))*(u.coul==="w"?1:-1);if(k<1)occupe=true;}
+    if(u.tombe){const k=Math.max(0,Math.min(1,(t-u.tombe)/900));m.rotation.z=(k<.3?-.2*k/.3:-.2+(1.45)*((k-.3)/.7))*(u.sens||(u.coul==="w"?1:-1));if(k<1)occupe=true;}
+    if(u.promo){const k=(t-u.promo)/900;if(k>=1){u.promo=0;eclat.visible=false;m.scale.setScalar(1);}
+      else{occupe=true;eclat.visible=true;eclat.position.set(m.position.x,H+.8,m.position.z);eclat.scale.setScalar(.5+k*4.5);eclat.material.opacity=1-k;
+        m.scale.setScalar(k<.4?.3+k/.4*.95:1.25-(k-.4)/.6*.25);}}
+    // échec : le roi rougeoie (matériaux copiés pour ne pas teinter les autres pièces) avec un halo
+    const enEchec=u.t==="k"&&sel&&sel.classList.contains("echec");
+    if(enEchec||u.rouge){if(!u.propre){m.traverse(o=>{if(o.isMesh)o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone();});u.propre=true;}
+      const p=enEchec&&!REDUIT()?.5+.5*Math.sin(t/180):enEchec?.6:0;
+      m.traverse(o=>{if(o.isMesh)for(const x of[].concat(o.material))if(x.emissive)x.emissive.setRGB(.55*p+(enEchec?.15:0),0,0);});
+      u.rouge=enEchec;if(enEchec){occupe=true;haloSur=m;haloP=p;}}
   }
+  halo.visible=!!haloSur;if(haloSur){halo.position.set(haloSur.position.x,H+.75,haloSur.position.z);halo.scale.setScalar(1.7+.5*haloP);halo.material.opacity=.55+.35*haloP;}
   // Pièces sorties du jeu. Une prise (encore dans le DOM le temps de l'animation 2D) attend que l'attaquant
   // arrive sur sa case, puis elle est éjectée du plateau. Le reste (nouvelle position) s'efface tout de suite.
   for(const[el,m]of meshes){if(vus.has(el))continue;const u=m.userData;
@@ -128,6 +162,7 @@ function ejecter(m,t){const u=m.userData,de=u.de;
   dx+=1.6*(Math.sign(m.position.x)||(Math.random()<.5?-1:1));dz*=.5;
   const n=Math.hypot(dx,dz)||1;dx/=n;dz/=n;
   m.traverse(o=>{if(o.isMesh){o.material=Array.isArray(o.material)?o.material.map(x=>x.clone()):o.material.clone();}});
+  if(!REDUIT())secousse=t;
   u.vol={t0:t,tp:t,p:m.position.clone(),v:new THREE.Vector3(dx*5,7,dz*5),axe:new THREE.Vector3(dz,0,-dx),w:9+Math.random()*5};
   ejectees.push(m);}
 function vol(m,t){const v=m.userData.vol,dt=Math.min(.05,(t-v.tp)/1000),age=(v.age=(v.age||0)+dt);v.tp=t; // temps simulé : même trajet si l'appareil rame
@@ -155,8 +190,11 @@ function peindre(t){
     if(k.contains("hint")){anime=true;c.fillStyle=`rgba(255,240,170,${.25+.45*puls})`;c.fillRect(x,y,u,u);}
     if(k.contains("echec")){anime=true;const rg=c.createRadialGradient(x+u/2,y+u/2,4,x+u/2,y+u/2,u*.7);rg.addColorStop(0,`rgba(230,40,40,${.6+.3*puls})`);rg.addColorStop(1,"rgba(184,52,62,0)");c.fillStyle=rg;c.fillRect(x,y,u,u);}
     if(k.contains("pat")){anime=true;c.fillStyle=`rgba(243,220,148,${.4+.4*puls})`;c.fillRect(x,y,u,u);}
-    if(q.querySelector(".dot")){c.fillStyle="#10172e77";c.beginPath();c.arc(x+u/2,y+u/2,u*.14,0,7);c.fill();}
-    if(q.querySelector(".ring")){c.strokeStyle="#10172e77";c.lineWidth=u*.07;c.beginPath();c.arc(x+u/2,y+u/2,u*.42,0,7);c.stroke();}
+    // coups possibles : points et anneaux qui battent doucement (lot 19)
+    const pp=REDUIT()?.5:puls;
+    if(q.querySelector(".dot")){anime=true;c.fillStyle=`rgba(16,23,46,${.4+.3*pp})`;c.beginPath();c.arc(x+u/2,y+u/2,u*(.11+.05*pp),0,7);c.fill();
+      c.strokeStyle=`rgba(243,220,148,${.25+.35*pp})`;c.lineWidth=3;c.stroke();}
+    if(q.querySelector(".ring")){anime=true;c.strokeStyle=`rgba(16,23,46,${.35+.35*pp})`;c.lineWidth=u*.07;c.beginPath();c.arc(x+u/2,y+u/2,u*(.4+.03*pp),0,7);c.stroke();}
     for(const co of q.querySelectorAll(".co")){c.fillStyle=k.contains("l")?sb:cl;c.font="800 22px Nunito, sans-serif";
       if(co.classList.contains("r")){c.textAlign="left";c.textBaseline="top";c.fillText(co.textContent,x+6,y+5);}
       else{c.textAlign="right";c.textBaseline="bottom";c.fillText(co.textContent,x+u-6,y+u-4);}}
@@ -175,7 +213,9 @@ function reveil(){if(!actif||boucle)return;boucle=true;calme=0;requestAnimationF
 function image(t){if(!actif){boucle=false;return;}
   let occupe=sync(t);
   const sig=signature();let anime=false;
-  if(sig!==derniereSig||B.querySelector(".sq.hint,.sq.echec,.sq.pat")){anime=peindre(t);derniereSig=sig;}
+  if(sig!==derniereSig||B.querySelector(".sq.hint,.sq.echec,.sq.pat,.sq .dot,.sq .ring")){anime=peindre(t);derniereSig=sig;}
+  if(cameraMaj(t))occupe=true;
+  if(bougie.intensity>0)bougie.intensity=amb().b*(.9+.07*Math.sin(t/97)+.05*Math.sin(t/41)); // la flamme vacille
   renderer.render(scene,camera);
   if(occupe||anime)calme=0;else calme++;
   if(calme<20)requestAnimationFrame(image);else boucle=false;
@@ -201,8 +241,13 @@ window.centre=el=>{if(!actif||!el||!B.contains(el)||el===B)return centre2d(el);
   const[a,b]=ecran(x,y,z),[c]=ecran(x+.5,y,z),[d]=ecran(x-.5,y,z);return[a,b,c-d];};
 const bascule2d=window.basculeRoi;
 window.basculeRoi=couleur=>{bascule2d(couleur);if(!actif||REDUIT())return;
-  for(const[el,m]of meshes)if(m.userData.t==="k"&&m.userData.coul===couleur)m.userData.tombe=performance.now();reveil();};
+  // le roi tombe, la caméra tourne autour de lui, puis toute son armée tombe à son tour (lot 19)
+  const t=performance.now();let n=0;
+  for(const[el,m]of meshes){const u=m.userData;if(u.coul!==couleur)continue;
+    if(u.t==="k"){u.tombe=t;orbite={t0:t,dur:4600,x:m.position.x,z:m.position.z,a0:Math.atan2(camBase.p.x-m.position.x,camBase.p.z-m.position.z)};}
+    else{u.tombe=t+900+(n++)*70;u.sens=Math.random()<.5?-1:1;}}
+  reveil();};
 const draw2d=window.draw;
 window.draw=(...a)=>{draw2d(...a);majVue();};
-window.B3={majVue,actif:()=>actif};
+window.B3={majVue,actif:()=>actif,ambiance};
 majVue();

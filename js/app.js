@@ -214,6 +214,7 @@ function caseDe(e){const r=B.getBoundingClientRect();let f=Math.floor((e.clientX
   if(f<0||f>7||rr<0||rr>7)return null;if(flip){f=7-f;rr=7-rr;}return files[f]+(8-rr);}
 let glis=null;
 B.addEventListener("pointerdown",e=>{if(e.button>0)return;const sq=caseDe(e);if(!sq)return;ac();
+  if(REJEU&&!REJEU.rv)return; // lot 19 : le dernier coup est en train d'être rejoué
   if(B.querySelector(".promo"))return;
   if(RV.actif&&(mode==="tournoi"||mode==="duel")){revueQuitter();return;} // on revoyait un ancien coup : retour à la partie
   if(mode==="tournoi"&&$("cJeu").hidden&&T.g&&T.etat==="pense"){tMsg(`Attends ton tour : <b>${T.niv.chev}</b> réfléchit…`);return;}

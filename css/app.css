@@ -380,3 +380,22 @@ body.sans3d .bVue{display:none}
 body.replie .app:has(>section.jeu:not([hidden]),>section:not([hidden])>.jeu:not([hidden]))>header{display:none}
 body.replie .jeu>.chips,body.replie .jeu>.coups{display:none}
 @media (max-width:520px){body.replie .mission .theme-tag{display:none}}
+/* Lot 19 : effets et ambiance */
+.sq .dot{animation:pulseDot 1.3s ease-in-out infinite alternate}
+.sq .ring{animation:pulseRing 1.3s ease-in-out infinite alternate}
+@keyframes pulseDot{from{transform:scale(.8);opacity:.7}to{transform:scale(1.15);opacity:1}}
+@keyframes pulseRing{from{opacity:.5}to{opacity:1}}
+.pc.enEchec>*{animation:roiEchec .7s ease-in-out infinite alternate}
+@keyframes roiEchec{from{filter:drop-shadow(0 0 2px #ff3b3b)}to{filter:drop-shadow(0 0 9px #ff2020) brightness(1.12)}}
+.sq .eclat{position:absolute;inset:-60%;border-radius:50%;pointer-events:none;z-index:6;
+  background:radial-gradient(circle,#fffbe6 0%,#f3dc94cc 18%,#e3b84b55 38%,transparent 62%),conic-gradient(from 0deg,transparent 0 8%,#fff6c888 10%,transparent 12% 33%,#fff6c888 35%,transparent 37% 58%,#fff6c888 60%,transparent 62% 83%,#fff6c888 85%,transparent 87%);
+  animation:eclat .85s ease-out forwards}
+@keyframes eclat{from{transform:scale(.2) rotate(0);opacity:1}to{transform:scale(1.4) rotate(60deg);opacity:0}}
+body.amb-nuit{background:radial-gradient(50% 35% at 82% 6%,#c9d6ff22,transparent 70%),radial-gradient(130% 90% at 50% 10%,transparent 35%,#02040cdd 100%),linear-gradient(180deg,#0b1230,#070b1f 60%,#04060f)}
+body.amb-bougie{background:radial-gradient(70% 55% at 50% 42%,#7a4515aa 0%,#3a1e0a66 45%,transparent 75%),radial-gradient(130% 90% at 50% 30%,transparent 40%,#000000ee 100%),linear-gradient(180deg,#221208,#140a05 60%,#090403)}
+body.amb-bougie .plateau{box-shadow:0 0 60px 6px #ff9a3c33,0 12px 40px #000a}
+.outils .bMus.on{background:var(--or-pale);color:#2a1d08}
+body.replie .outils .deplie{display:none}
+.bRejoue,.bFilm,.bMus,.bSon2{min-width:38px;font-weight:800}
+@media (prefers-reduced-motion:reduce){.sq .dot,.sq .ring,.pc.enEchec>*,.sq .eclat{animation:none!important}}
+@media (max-width:480px){body.replie .outils .bFilm{display:none}.outils{gap:4px}.outils button{padding:4px 6px}.bRejoue,.bFilm,.bMus,.bSon2{min-width:34px}}
