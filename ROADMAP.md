@@ -173,3 +173,12 @@ Demande de Jean-François (2026-12-16) : « oui tout » aux huit idées d'effets
 - ✅ Rien de tout cela ne bouge avec `prefers-reduced-motion`. En 3D, l'image n'est redessinée que pendant un effet (points qui battent seulement quand une pièce est choisie).
 - ✅ Testé dans Chromium en 800×1280 et 360×740 : échec, promotion, mat (2D et 3D), ambiances, musique, rejeu du dernier coup et de toute une partie du tournoi, aucune erreur ; `verifier-cache.js` vert.
 - ⏳ Essai sur la tablette (fluidité de la caméra au mat, volume de la musique).
+
+## Lot 20 — Vue libre en 3D ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-16) : tourner le plateau à la main, reculer, zoomer.
+- ✅ Un doigt posé hors des cases (ou clic droit à la souris) : glisser pour tourner autour du plateau et le pencher (de presque à plat jusqu'à vu de dessus).
+- ✅ Deux doigts : pincer pour zoomer ou reculer, tourner les doigts pour tourner, monter ou descendre pour pencher. Molette de la souris : zoom.
+- ✅ Le glisser-déposer des pièces ne change pas ; si un 2e doigt arrive pendant qu'on tient une pièce, elle retourne à sa place.
+- ✅ Bouton ⌖ dans le bandeau (visible seulement si la vue a bougé) pour revenir à la vue normale. Vue gardée sur l'appareil (`salle-armes-vue3d`, hors sauvegarde des joueurs).
+- ✅ Testé dans Chromium : rotation à la souris, molette, pincement à deux doigts (simulé), coup e2-e4 joué au toucher sur la vue tournée, retour à la vue normale, aucune erreur.
+- ⏳ Essai sur la tablette (sensibilité des gestes).

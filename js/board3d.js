@@ -58,7 +58,11 @@ function creer(){
   new MutationObserver(reveil).observe(B,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
   B.addEventListener("pointermove",e=>{souris.x=e.clientX;souris.y=e.clientY;if(actif)reveil();},true);
   B.addEventListener("pointerdown",e=>{souris.x=e.clientX;souris.y=e.clientY;
-    if(orbite){orbite=null;cameraMaj(performance.now());camera.updateMatrixWorld();reveil();}},true); // on touche pour jouer : la caméra revient tout de suite
+    if(orbite){orbite=null;cameraMaj(performance.now());camera.updateMatrixWorld();reveil();} // on touche pour jouer : la caméra revient tout de suite
+    gesteDebut(e);},true);
+  for(const t of["pointermove","pointerup","pointercancel"])B.addEventListener(t,gesteSuite,true);
+  B.addEventListener("wheel",e=>{if(!actif)return;e.preventDefault();VUE.zoom*=Math.exp(e.deltaY*.0012);placerCamera();vueGarder();},{passive:false});
+  B.addEventListener("contextmenu",e=>{if(actif)e.preventDefault();});
 }
 function lueur(r,g,b){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),d=x.createRadialGradient(64,64,0,64,64,64);
   d.addColorStop(0,`rgba(${r},${g},${b},1)`);d.addColorStop(.35,`rgba(${r},${g},${b},.45)`);d.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=d;x.fillRect(0,0,128,128);
@@ -78,6 +82,49 @@ function cameraMaj(t){ // la caméra part de sa place normale (camBase) ; secous
       pos.lerp(new THREE.Vector3(orbite.x*.5+Math.sin(ang)*8,7.5,orbite.z*.5+Math.cos(ang)*8),s);vise.lerp(new THREE.Vector3(orbite.x*.6,.6,orbite.z*.6),s);}}
   if(secousse){const k=(t-secousse)/380;if(k>=1)secousse=0;else{occ=true;const a=.07*(1-k)*(1-k);pos.x+=Math.sin(t*.11)*a;pos.y+=Math.cos(t*.13)*a;pos.z+=Math.sin(t*.07)*a*.5;}}
   camera.position.copy(pos);camera.lookAt(vise);return occ;}
+/* ---------- Vue libre (lot 20) : tourner, pencher, reculer, zoomer ----------
+   Un doigt (ou le bouton gauche) posé hors des cases : tourner et pencher. Deux doigts : pincer pour zoomer,
+   tourner les doigts pour tourner, monter ou descendre pour pencher. Souris : clic droit pour tourner, molette pour zoomer.
+   Le glisser-déposer des pièces ne change pas. Vue gardée sur l'appareil (salle-armes-vue3d) ; bouton ⌖ pour revenir. */
+const VUE={az:0,el:0,zoom:1};try{const v=JSON.parse(localStorage.getItem("salle-armes-vue3d"));if(v)for(const k in VUE)if(typeof v[k]==="number"&&isFinite(v[k]))VUE[k]=v[k];}catch(e){}
+const base={r:12,el:1.2};
+function placerCamera(){
+  VUE.zoom=Math.min(1.7,Math.max(.4,VUE.zoom));VUE.az=Math.atan2(Math.sin(VUE.az),Math.cos(VUE.az));
+  const el=Math.min(1.53,Math.max(.22,base.el+VUE.el));VUE.el=el-base.el;
+  const r=base.r*VUE.zoom,c=camBase.c;
+  camBase.p.set(c.x+Math.sin(VUE.az)*Math.cos(el)*r,c.y+Math.sin(el)*r,c.z+Math.cos(VUE.az)*Math.cos(el)*r);
+  document.body.classList.toggle("vueBougee",Math.abs(VUE.az)>.01||Math.abs(VUE.el)>.01||Math.abs(VUE.zoom-1)>.01);
+  if(renderer){cameraMaj(performance.now());camera.updateMatrixWorld();}reveil();}
+function vueGarder(){try{localStorage.setItem("salle-armes-vue3d",JSON.stringify(VUE));}catch(e){}}
+function vueNormale(){VUE.az=VUE.el=0;VUE.zoom=1;placerCamera();vueGarder();}
+const doigts=new Map();let geste=null;
+function mesure(){const p=[...doigts.values()];if(p.length<2)return null;const[a,b]=p;
+  return{d:Math.hypot(b.x-a.x,b.y-a.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),my:(a.y+b.y)/2};}
+function annulerPiece(){ // un 2e doigt arrive : la pièce prise au 1er doigt retourne à sa place
+  if(typeof glis!=="undefined"&&glis){if(glis.el){glis.el.style.zIndex="";place(glis.el,glis.de);}glis=null;}
+  if(typeof clearMarks==="function")clearMarks();if(typeof sel!=="undefined")sel=null;}
+function gesteDebut(e){if(!actif)return;
+  doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  const hors=!window.caseDe(e);
+  if(doigts.size>=2){if(!geste||geste.t!=="deux")annulerPiece();geste={t:"deux",m:mesure()};}
+  else if(e.button===2||(e.button===0&&hors))geste={t:"un",x:e.clientX,y:e.clientY};
+  else return;
+  e.stopImmediatePropagation();e.preventDefault();try{B.setPointerCapture(e.pointerId);}catch(x){}}
+function gesteSuite(e){if(!doigts.has(e.pointerId))return;
+  if(e.type!=="pointermove"){doigts.delete(e.pointerId);
+    if(geste){e.stopImmediatePropagation();
+      if(!doigts.size){geste=null;vueGarder();}
+      else if(geste.t==="deux"&&doigts.size===1){const p=[...doigts.values()][0];geste={t:"un",x:p.x,y:p.y};}} // il reste un doigt : il continue à tourner
+    return;}
+  doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
+  if(!geste)return;e.stopImmediatePropagation();
+  if(geste.t==="un"&&doigts.size===1){
+    VUE.az-=(e.clientX-geste.x)*.006;VUE.el+=(e.clientY-geste.y)*.006;geste.x=e.clientX;geste.y=e.clientY;placerCamera();}
+  else if(geste.t==="deux"){const m=mesure();if(!m)return;const a=geste.m;
+    VUE.zoom*=a.d/m.d;let da=m.ang-a.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+    VUE.az-=da;VUE.el+=(m.my-a.my)*.006;geste.m=m;placerCamera();}}
+document.addEventListener("click",e=>{if(e.target.closest(".bRecentre"))vueNormale();});
+document.querySelectorAll(".jeu .mission .outils .bVue").forEach(b=>b.insertAdjacentHTML("beforebegin",'<button type="button" class="bRecentre" aria-label="Revenir à la vue normale" title="Revenir à la vue normale">⌖</button>'));
 function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;
   renderer.setSize(w,h,false);camera.aspect=w/h;
   // Vue du joueur, un peu penchée ; recul calculé pour que tout l'échiquier tienne, même en format étroit.
@@ -86,7 +133,8 @@ function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(
   const coins=[[-b,0,-b],[b,0,-b],[-b,0,b],[b,0,b],[-4,hp,-3.5],[4,hp,-3.5]].map(c=>new THREE.Vector3(...c));
   for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.34);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     if(coins.every(c=>{const v=c.clone().project(camera);return Math.abs(v.x)<=.985&&Math.abs(v.y)<=.985;}))break;}
-  camBase.p.copy(camera.position);reveil();}
+  base.r=camera.position.distanceTo(camBase.c);base.el=Math.asin((camera.position.y-camBase.c.y)/base.r);
+  placerCamera();}
 
 /* ---------- Correspondance case ↔ position ---------- */
 function versXZ(sq){const[c,r]=xy(sq);return[c-3.5,r-3.5];}
@@ -238,7 +286,7 @@ const centre2d=window.centre;
 window.centre=el=>{if(!actif||!el||!B.contains(el)||el===B)return centre2d(el);
   const sq=el.dataset&&el.dataset.sq,m=meshes.get(el);let x,y,z;
   if(m){x=m.position.x;y=m.position.y+.35;z=m.position.z;}else if(sq){[x,z]=versXZ(sq);y=H;}else return centre2d(el);
-  const[a,b]=ecran(x,y,z),[c]=ecran(x+.5,y,z),[d]=ecran(x-.5,y,z);return[a,b,c-d];};
+  const[a,b]=ecran(x,y,z),[c,c2]=ecran(x+.5,y,z),[d,d2]=ecran(x-.5,y,z);return[a,b,Math.hypot(c-d,c2-d2)];}; // vue tournée : largeur toujours positive
 const bascule2d=window.basculeRoi;
 window.basculeRoi=couleur=>{bascule2d(couleur);if(!actif||REDUIT())return;
   // le roi tombe, la caméra tourne autour de lui, puis toute son armée tombe à son tour (lot 19)
