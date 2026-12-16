@@ -159,3 +159,17 @@ Demande de Jean-François (2026-12-15) : remplacer le plateau 3D par le jeu mod�
 - ✅ Pièce prise éjectée : quand l'attaquant arrive, elle s'envole en tournoyant vers le bord le plus proche (poussée dans le sens de l'attaque), puis tombe hors du plateau et s'efface ; temps simulé, donc même trajet si l'appareil rame. En 2D, même idée (vol en tournoyant hors de l'échiquier). Rien avec `prefers-reduced-motion`.
 - ✅ Testé dans Chromium : prise exd5 en 3D et en 2D, a1 sombre, aucune erreur ; `verifier-cache.js` vert.
 - ⏳ Essai sur la tablette (fluidité avec les pièces plus détaillées).
+
+## Lot 19 — Effets visuels et sonores ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-16) : « oui tout » aux huit idées d'effets, sans toucher aux règles.
+- ✅ Sons : bois au déplacement et choc à la prise (déjà là), nouveau son de mat (timbales, coup sourd, petite fanfare), carillon de promotion.
+- ✅ Caméra 3D : petite secousse à chaque prise ; au mat, la caméra tourne autour du roi vaincu puis revient (un toucher sur l'échiquier la ramène tout de suite).
+- ✅ Échec : le roi rougeoie avec un halo (3D) ou une lueur rouge (2D), en plus de la case.
+- ✅ Fin de partie : au mat, le roi tombe puis toute son armée ; confettis pour le gagnant (déjà là).
+- ✅ Promotion : éclat de lumière et pièce qui grandit (2D et 3D).
+- ✅ Coups possibles : points et anneaux qui battent doucement (2D et 3D).
+- ✅ Ambiance par joueur (blason → Apparence) : jour, nuit (clair de lune), bougie (lueur chaude qui vacille). Musique douce synthétisée (luth sur un bourdon), coupée par défaut. Champs `decor` et `musique` ajoutés à la sauvegarde (absents = jour, sans musique).
+- ✅ Bandeau de jeu : ⟲ rejoue le dernier coup ; ▶ (tournoi, duel) revoit toute la partie ; ♪ musique et 🔊 sons quand on déplie (⋯). Sur téléphone, ▶ n'apparaît que déplié.
+- ✅ Rien de tout cela ne bouge avec `prefers-reduced-motion`. En 3D, l'image n'est redessinée que pendant un effet (points qui battent seulement quand une pièce est choisie).
+- ✅ Testé dans Chromium en 800×1280 et 360×740 : échec, promotion, mat (2D et 3D), ambiances, musique, rejeu du dernier coup et de toute une partie du tournoi, aucune erreur ; `verifier-cache.js` vert.
+- ⏳ Essai sur la tablette (fluidité de la caméra au mat, volume de la musique).

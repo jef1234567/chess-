@@ -18,5 +18,30 @@ const SON={
   rate(){tone(220,.25,"sawtooth",.07,0,900);tone(165,.45,"sawtooth",.07,.18,700)},
   echec(){tone(880,.14,"sawtooth",.06,.02,2500);tone(660,.22,"sawtooth",.06,.16,2500)}, // « échec ! » : deux coups de trompette brefs
   fanfare(){cor([392,523,659,784,659,1046],.12,.1)},                                  // haut fait débloqué
-  adoube(){cor([262,330,392,523,392,523,659,784],.2,.11);bruit(1.2,5000,.7,.05,1.4)}   // adoubement : grand cor
+  adoube(){cor([262,330,392,523,392,523,659,784],.2,.11);bruit(1.2,5000,.7,.05,1.4)},  // adoubement : grand cor
+  mat(){for(let i=0;i<9;i++)tone(92+(i%2)*9,.14,"sine",.1+i*.02,i*.055);tone(62,1.4,"sine",.32,.52);bruit(.8,380,.7,.22,.52);cor([523,659,784,1046],.11,.08)}, // échec et mat : roulement de timbales, coup sourd, petite fanfare
+  promo(){[784,988,1175,1568,1976,2349].forEach((f,i)=>tone(f,.6,"sine",.055,i*.055));bruit(.6,6500,.6,.07,.05)}                  // promotion : carillon qui monte
 };
+
+/* ---------- Musique douce (lot 19) ----------
+   Un luth invente une mélodie lente (mode de ré) sur un bourdon ré-la. Rien n'est enregistré : tout est synthétisé.
+   Coupée par défaut (S.musique) ; s'arrête quand l'appli passe en arrière-plan. */
+const MUS={on:false,g:null,t:0,timer:null,pas:0,note:7};
+const GAMME=[146.8,164.8,174.6,196,220,246.9,261.6,293.7,329.6,349.2,392,440];
+function pince(f,t,d,vol){const a=AC,o=a.createOscillator(),o2=a.createOscillator(),b=a.createBiquadFilter(),g=a.createGain();
+  o.type="triangle";o2.type="sine";o.frequency.value=f;o2.frequency.value=f*2.003;
+  b.type="lowpass";b.frequency.setValueAtTime(f*6,t);b.frequency.exponentialRampToValueAtTime(f*1.5,t+d);
+  g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(vol,t+.012);g.gain.exponentialRampToValueAtTime(.0001,t+d);
+  o.connect(b);o2.connect(b);b.connect(g).connect(MUS.g);o.start(t);o2.start(t);o.stop(t+d+.05);o2.stop(t+d+.05);}
+function musiquePlanifier(){const a=AC;if(!MUS.on||!a||!MUS.g)return;
+  if(MUS.t<a.currentTime)MUS.t=a.currentTime+.05;
+  while(MUS.t<a.currentTime+.8){const t=MUS.t,p=MUS.pas%16;
+    if(p===0){pince(73.4,t,5.5,.06);pince(110,t,5.5,.04);}
+    if(Math.random()<(p%2?.3:.7)){MUS.note=Math.max(2,Math.min(GAMME.length-1,MUS.note+[-2,-1,-1,0,1,1,2][Math.floor(Math.random()*7)]));pince(GAMME[MUS.note],t,1.6,.05);}
+    MUS.t+=.45;MUS.pas++;}}
+function musiqueDemarrer(){if(MUS.on||!S.musique||document.hidden)return;const a=ac();if(!a)return;MUS.on=true;
+  MUS.g=a.createGain();MUS.g.gain.setValueAtTime(.0001,a.currentTime);MUS.g.gain.exponentialRampToValueAtTime(.6,a.currentTime+2.5);MUS.g.connect(a.destination);
+  MUS.t=a.currentTime+.1;MUS.timer=setInterval(musiquePlanifier,250);musiquePlanifier();}
+function musiqueArreter(){if(!MUS.on)return;MUS.on=false;clearInterval(MUS.timer);const g=MUS.g;MUS.g=null;
+  if(AC&&g){g.gain.cancelScheduledValues(AC.currentTime);g.gain.setTargetAtTime(.0001,AC.currentTime,.25);setTimeout(()=>g.disconnect(),1500);}}
+document.addEventListener("visibilitychange",()=>{if(document.hidden)musiqueArreter();else if(typeof S==="object"&&S.musique)musiqueDemarrer();});

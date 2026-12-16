@@ -85,14 +85,26 @@ function glisse(e,from,to){
 }
 function marquerEchec(){
   B.querySelectorAll(".sq.echec").forEach(s=>s.classList.remove("echec"));
+  B.querySelectorAll(".pc.enEchec").forEach(e=>e.classList.remove("enEchec"));
   if(!G||!G.in_check())return;
-  G.board().forEach((row,i)=>row.forEach((p,j)=>{if(p&&p.type==="k"&&p.color===G.turn()){const s=sqEl(files[j]+(8-i));s&&s.classList.add("echec");}}));
+  G.board().forEach((row,i)=>row.forEach((p,j)=>{if(p&&p.type==="k"&&p.color===G.turn()){const q=files[j]+(8-i),s=sqEl(q);s&&s.classList.add("echec");
+    if(pieces[q])pieces[q].classList.add("enEchec");}})); // lot 19 : le roi lui-même rougeoie
 }
-function basculeRoi(couleur){ // échec et mat : le roi vaincu tombe
+function basculeRoi(couleur){ // échec et mat : le roi vaincu tombe, puis (lot 19) toute son armée
+  if(REDUIT())return;let n=0;
+  for(const e of Object.values(pieces)){if(!e||!e.classList.contains(couleur))continue;const c=e.firstElementChild;if(!c)continue;
+    c.style.transformOrigin="50% 92%";
+    if(/[kK]\.svg|♚/.test(c.outerHTML))
+      c.animate([{transform:"none"},{transform:"rotate(-12deg)",offset:.3},{transform:"rotate(80deg) translateY(8%)",offset:.8},{transform:"rotate(74deg) translateY(8%)"}],{duration:900,easing:"cubic-bezier(.5,0,.6,1)",fill:"forwards"});
+    else{const a=(Math.random()<.5?-1:1)*(70+Math.random()*20);
+      c.animate([{transform:"none"},{transform:`rotate(${a}deg) translateY(8%)`,filter:"brightness(.7)"}],{duration:600,delay:700+(n++)*70,easing:"cubic-bezier(.55,0,.8,.4)",fill:"forwards"});}}
+}
+/* Promotion (lot 19) : le pion se change dans un éclat de lumière. */
+function eclatPromo(e,sq){SON.promo();const s=sqEl(sq);
   if(REDUIT())return;
-  for(const e of Object.values(pieces)){if(!e||!e.classList.contains(couleur))continue;const c=e.firstElementChild;
-    if(c&&/[kK]\.svg|♚/.test(c.outerHTML)){c.style.transformOrigin="50% 92%";
-      c.animate([{transform:"none"},{transform:"rotate(-12deg)",offset:.3},{transform:"rotate(80deg) translateY(8%)",offset:.8},{transform:"rotate(74deg) translateY(8%)"}],{duration:900,easing:"cubic-bezier(.5,0,.6,1)",fill:"forwards"});}}
+  const[x,y]=centre(e);burst(x,y,30,["#fff6c8","#f3dc94","#e3b84b","#ffffff"]);
+  if(s){const l=document.createElement("div");l.className="eclat";s.appendChild(l);setTimeout(()=>l.remove(),900);}
+  const c=e.firstElementChild;if(c&&c.animate)c.animate([{transform:"scale(.2)",filter:"brightness(3)"},{transform:"scale(1.35)",filter:"brightness(2)",offset:.45},{transform:"none",filter:"none"}],{duration:700,easing:"ease-out"});
 }
 function sqEl(sq){return B.querySelector(`.sq[data-sq="${sq}"]`);}
 function clearMarks(){B.querySelectorAll(".sq").forEach(s=>{s.classList.remove("sel","hint");s.querySelectorAll(".dot,.ring").forEach(x=>x.remove());});}
@@ -121,8 +133,8 @@ function animMove(m){
       setTimeout(()=>cap.remove(),vol+10);},Math.max(0,dur-60));
   } else setTimeout(()=>SON.coup(),Math.max(0,dur-40));
   if(m.san.includes("+")&&!m.san.includes("#"))setTimeout(()=>SON.echec(),dur);
-  if(m.promotion){setTimeout(()=>{if(e)e.innerHTML=pieceHTML(m.color,m.promotion);},dur);}
+  if(m.promotion){setTimeout(()=>{if(e){e.innerHTML=pieceHTML(m.color,m.promotion);eclatPromo(e,m.to);}},dur);}
   markLast(m);marquerEchec();
-  if(m.san.includes("#"))setTimeout(()=>basculeRoi(m.color==="w"?"b":"w"),dur+150);
+  if(m.san.includes("#")){setTimeout(()=>SON.mat(),dur);setTimeout(()=>basculeRoi(m.color==="w"?"b":"w"),dur+150);}
   if(typeof coupsMaj==="function")coupsMaj();
 }
