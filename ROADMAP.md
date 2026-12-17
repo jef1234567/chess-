@@ -193,3 +193,11 @@ Demande de Jean-François (2026-12-17) : même chose que les échecs pour la bat
 - ✅ Vue 3D (navires de Sketchfab CC BY, `tools/blender/flotte.py`) et vue 2D (mêmes navires vus de dessus) : missile avec traînée, explosion, gerbe, navire qui coule, secousse ; vibrations et sons synthétisés.
 - ✅ Testé dans Chromium en 360×740, 412×892 et 1280×800 : placement, parties contre l'ordinateur en 2D et 3D, partie à distance entre deux navigateurs (relais simulé : ntfy.sh n'est pas joignable depuis les sessions Claude), aucune erreur ; vérifications vertes.
 - ⏳ Essai sur la tablette et sur deux téléphones (vrai relais, fluidité de la 3D, vibrations, volume).
+
+## Lot 22 — Bataille navale : plein écran, vue libre, navires qui coulent ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-17) : la mer prenait la moitié de l'écran ; jouer en plein écran, tourner autour des navires, zoomer, dézoomer ; voir les navires couler.
+- ✅ Plein écran en 3D : la mer prend tout l'écran, le bandeau, le message et les boutons flottent par-dessus.
+- ✅ Vue libre (comme les échecs, lot 20) : un doigt qui glisse tourne et penche, un doigt qui touche sans glisser tire ; deux doigts zooment, tournent et déplacent la mer ; souris : glisser et molette. Angle et zoom gardés sur l'appareil (`bataille-vue3d`), bouton ⌖ pour revenir. Aide affichée à la première partie.
+- ✅ Navire coulé : il gîte, la poupe s'enfonce, la proue se lève, gerbes le long de la coque ; l'épave reste avec une nappe sombre et une colonne de fumée.
+- ✅ Testé dans Chromium en 412×860 et 1280×800 (tir au doigt, glisser sans tirer, pincer), vérifications vertes.
+- ⏳ Essai sur la tablette (fluidité, gestes).

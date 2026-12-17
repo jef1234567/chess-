@@ -131,7 +131,26 @@ main{max-width:1100px;margin:0 auto;padding:8px 12px 24px}
 .message{text-align:center;font-size:1.15rem;min-height:1.6em;margin:10px 0 0}
 .scene3d{position:relative;width:100%;height:calc(100vh - 230px);min-height:300px;border-radius:16px;overflow:hidden;touch-action:none;background:#0e4c7a}
 .scene3d canvas{display:block;width:100%;height:100%}
-.flottant{position:absolute;right:10px;bottom:10px;z-index:2;background:rgba(10,30,60,.7)}
+.outils3d{position:absolute;right:10px;bottom:10px;z-index:2;display:flex;gap:8px;align-items:center}
+.outils3d button{background:rgba(10,30,60,.75)}
+#bRecentre{font-size:1.4rem;line-height:1;padding:6px 10px}
+.aide3d{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;margin:0;padding:10px 16px;border-radius:14px;
+  background:rgba(5,25,50,.75);font-weight:700;text-align:center;pointer-events:none;transition:opacity .6s;max-width:80%}
+.aide3d.parti{opacity:0}
+/* Plein écran en 3D : la mer prend tout l'écran, les commandes flottent par-dessus. */
+body.plein{overflow:hidden;height:100%}
+body.plein main{max-width:none;padding:0;animation:none!important}
+body.plein .barre{position:fixed;left:0;right:0;top:0;background:rgba(5,20,40,.45)}
+body.plein .scene3d{position:fixed;inset:0;height:auto;min-height:0;border-radius:0;z-index:0}
+body.plein .bandeau{position:fixed;z-index:3;top:calc(56px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);margin:0;
+  font-size:1.05rem;padding:6px 16px;white-space:nowrap;max-width:96vw;box-shadow:0 4px 14px rgba(0,0,0,.35)}
+body.plein .vue3d-info{top:calc(104px + env(safe-area-inset-top,0px))}
+body.plein .message{position:fixed;z-index:3;left:50%;transform:translateX(-50%);bottom:calc(64px + env(safe-area-inset-bottom,0px));
+  width:max-content;max-width:94vw;margin:0;padding:6px 14px;border-radius:14px;background:rgba(5,25,50,.72);pointer-events:none;font-size:1.05rem}
+body.plein .message:empty{display:none}
+body.plein #eJeu>.actions{position:fixed;z-index:3;left:10px;bottom:calc(10px + env(safe-area-inset-bottom,0px));margin:0;justify-content:flex-start}
+body.plein #eJeu>.actions button:not(.or){padding:6px 12px;border-radius:10px;background:rgba(10,30,60,.75)}
+body.plein .outils3d{bottom:calc(10px + env(safe-area-inset-bottom,0px))}
 .vue3d-info{position:absolute;left:8px;top:8px;z-index:2;display:flex;flex-direction:column;gap:4px;pointer-events:none}
 .vue3d-info>div{display:flex;align-items:center;gap:6px;background:rgba(5,25,50,.55);border-radius:10px;padding:4px 8px}
 .vue3d-info .flotte{margin:0;gap:4px}.vue3d-info .mini{height:16px;width:calc(var(--l) * 16px)}

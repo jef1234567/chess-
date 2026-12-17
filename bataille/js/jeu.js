@@ -28,6 +28,7 @@ function sauverPartie(){if(MODE==="solo")S.solo.partie=P;else if(MODE==="distanc
 
 /* ---------- Écrans ---------- */
 function ecran(e){for(const x of ["eAccueil","ePlace","eJeu"])$(x).hidden=x!==e;document.body.dataset.ecran=e;
+  if(e!=="eJeu")document.body.classList.remove("plein");
   if(e!=="eJeu"&&window.NB3D)NB3D.cacher&&NB3D.cacher();window.scrollTo(0,0);}
 function puces(el,items,actif,surChoix){
   el.innerHTML=items.map(([k,h])=>`<button type="button" class="puce${k===actif?" on":""}" data-k="${k}">${h}</button>`).join("");
@@ -130,7 +131,7 @@ function bataille(){
 function vue3d(){return !!(window.NB3D&&NB3D.ok&&S.vue!=="2d");}
 function vue(){ // 2D ou 3D
   const t=vue3d()&&document.body.dataset.ecran==="eJeu";
-  $("scene3d").hidden=!t;$("mers2d").classList.toggle("cache3d",t);
+  $("scene3d").hidden=!t;document.body.classList.toggle("plein",t);$("mers2d").classList.toggle("cache3d",t);
   $("bVue").hidden=!(window.NB3D&&NB3D.ok);$("bVue").textContent=S.vue==="2d"?"3D":"2D";
   if(window.NB3D&&NB3D.ok){if(t)NB3D.montrer($("scene3d"));else NB3D.cacher();}
 }
@@ -362,7 +363,7 @@ async function ouvrirDistance(code,role){
 function attendre(){ // l'invité n'a pas encore reçu la partie
   ecran("eJeu");$("gAdv").innerHTML="";$("gMoi").innerHTML="";$("fAdv").innerHTML="";$("fMoi").innerHTML="";
   $("statut").textContent="Je cherche la partie…";$("bandeau").className="bandeau attente";$("bRevanche").hidden=true;$("bAbandon").hidden=true;
-  $("scene3d").hidden=true;message("Le code est bon. J'attends la réponse de ton adversaire (son appli doit être ouverte).");
+  $("scene3d").hidden=true;document.body.classList.remove("plein");message("Le code est bon. J'attends la réponse de ton adversaire (son appli doit être ouverte).");
 }
 async function reprendreDistance(){
   const d=D();if(!d||!d.code)return;MODE="distance";MOI=d.role;P=d.partie;RL.annonce=false;
