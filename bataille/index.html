@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0b2545">
+<title>Bataille navale</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="bataille.css">
+</head>
+<body>
+<header class="barre">
+  <a class="retour" href="../" title="Retour aux échecs">♞ Échecs</a>
+  <h1>Bataille navale</h1>
+  <button id="bVue" class="petit" type="button" hidden title="Vue 2D ou 3D">3D</button>
+  <button id="bSon" class="petit" type="button" title="Sons">🔊</button>
+</header>
+
+<main>
+<!-- Accueil -->
+<section id="eAccueil">
+  <div class="drapeaux"><span class="drapeau fr"></span><span class="contre">contre</span><span class="drapeau uk"></span></div>
+  <h2>Qui joue ?</h2>
+  <div id="joueurs" class="puces"></div>
+  <h2>La mer</h2>
+  <div id="mers" class="puces"></div>
+  <div class="cartes">
+    <div class="carte">
+      <h3>Contre l'ordinateur</h3>
+      <p class="doux">Seul sur la tablette.</p>
+      <div id="niveaux" class="puces"></div>
+      <button id="bSolo" class="or gros" type="button">Jouer</button>
+      <button id="bReprendre" class="gros" type="button" hidden>Reprendre la partie</button>
+    </div>
+    <div class="carte">
+      <h3>À distance</h3>
+      <p class="doux">Un téléphone contre un téléphone.</p>
+      <button id="bCreer" class="or gros" type="button">Inviter quelqu'un</button>
+      <button id="bRetour" class="gros" type="button" hidden>Retourner au duel</button>
+      <label for="code" class="doux">Tu as reçu un code ?</label>
+      <div class="ligne"><input id="code" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="ABCD-EFGH-JKMN"><button id="bRejoindre" type="button">Rejoindre</button></div>
+      <p id="erreur" class="erreur"></p>
+    </div>
+  </div>
+  <p id="bilan" class="doux centre"></p>
+  <p class="credits">Navires 3D : modèles Sketchfab sous licence CC BY 4.0 (auteurs dans le README).</p>
+</section>
+
+<!-- Placement de la flotte -->
+<section id="ePlace" hidden>
+  <div id="invitation" class="carte invitation" hidden>
+    <p><b>Invite ton adversaire</b> : envoie-lui ce code ou le lien.</p>
+    <p class="codeduel" id="codeTxt"></p>
+    <div class="ligne"><button id="bPartager" class="or" type="button">Partager</button><button id="bCopier" type="button">Copier</button><button id="bAnnuler" type="button">Annuler</button></div>
+    <p id="etatInv" class="doux"></p>
+  </div>
+  <p class="consigne" id="consigne">Place tes navires. <b>Glisse-les</b> avec le doigt. <b>Touche</b> un navire pour le tourner.</p>
+  <div class="cadre-place"><div id="gPlace" class="grille"></div></div>
+  <div class="actions">
+    <button id="bHasard" type="button">🎲 Au hasard</button>
+    <button id="bPret" class="or gros" type="button">Prêt !</button>
+    <button id="bQuitterP" type="button">Quitter</button>
+  </div>
+</section>
+
+<!-- Bataille -->
+<section id="eJeu" hidden>
+  <div id="bandeau" class="bandeau"><span id="bDrap" class="drapeau"></span><span id="statut">…</span><span id="lien" class="lien"></span></div>
+  <div class="mers" id="mers2d">
+    <div class="bloc adv">
+      <h3><span class="drapeau uk"></span> <span id="tAdv">Flotte ennemie</span></h3>
+      <div id="gAdv" class="grille"></div>
+      <div id="fAdv" class="flotte"></div>
+    </div>
+    <div class="bloc moi">
+      <h3><span class="drapeau fr"></span> Ta flotte</h3>
+      <div id="gMoi" class="grille"></div>
+      <div id="fMoi" class="flotte"></div>
+    </div>
+  </div>
+  <div id="scene3d" class="scene3d" hidden>
+    <div class="vue3d-info"><div><span class="drapeau uk"></span><span id="i3Adv" class="flotte"></span></div><div><span class="drapeau fr"></span><span id="i3Moi" class="flotte"></span></div></div>
+    <button id="bAutreMer" class="petit flottant" type="button">Voir ma flotte</button>
+  </div>
+  <p id="message" class="message"></p>
+  <div class="actions">
+    <button id="bRevanche" class="or gros" type="button" hidden>Revanche</button>
+    <button id="bAbandon" type="button">Abandonner</button>
+    <button id="bQuitter" type="button">Quitter</button>
+  </div>
+</section>
+</main>
+
+<div id="fx" class="fx" aria-hidden="true"></div>
+
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.min.js","three/addons/":"../vendor/three/addons/"}}</script>
+<script src="js/regles.js"></script>
+<script src="js/sons.js"></script>
+<script src="js/distance.js"></script>
+<script src="js/jeu.js"></script>
+<script type="module" src="js/vue3d.js"></script>
+</body>
+</html>
