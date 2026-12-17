@@ -82,7 +82,11 @@
   </div>
   <div id="scene3d" class="scene3d" hidden>
     <div class="vue3d-info"><div><span class="drapeau uk"></span><span id="i3Adv" class="flotte"></span></div><div><span class="drapeau fr"></span><span id="i3Moi" class="flotte"></span></div></div>
-    <button id="bAutreMer" class="petit flottant" type="button">Voir ma flotte</button>
+    <div class="outils3d">
+      <button id="bRecentre" class="petit" type="button" hidden title="Revenir à la vue normale" aria-label="Revenir à la vue normale">⌖</button>
+      <button id="bAutreMer" class="petit" type="button">Voir ma flotte</button>
+    </div>
+    <p id="aide3d" class="aide3d">Un doigt : tourner. Deux doigts : zoomer et déplacer.</p>
   </div>
   <p id="message" class="message"></p>
   <div class="actions">

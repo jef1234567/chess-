@@ -26,15 +26,65 @@ function init(){
   const soleil=new THREE.DirectionalLight(0xfff1d6,2.2);soleil.position.set(-20,30,10);scene.add(soleil);
   eau=creerEau();scene.add(eau);scene.add(marques);
   clock=new THREE.Clock();
-  const c=renderer.domElement;
-  c.addEventListener("pointermove",e=>{survol=caseSous(e);});
-  c.addEventListener("pointerleave",()=>{survol=null;});
-  let dep=null;
-  c.addEventListener("pointerdown",e=>{dep={x:e.clientX,y:e.clientY};survol=caseSous(e);});
-  c.addEventListener("pointerup",e=>{if(!dep)return;const d=Math.hypot(e.clientX-dep.x,e.clientY-dep.y);dep=null;if(d>12)return;
-    const c2=caseSous(e);if(c2!=null&&window.NB)NB.viser(c2);});
+  gestes(renderer.domElement);
   addEventListener("resize",taille);
   document.getElementById("bAutreMer").onclick=()=>{vueForcee=(vueForcee||vueVoulue)==="adv"?"moi":"adv";allerVers(vueForcee);majBouton();};
+  document.getElementById("bRecentre").onclick=()=>{Object.assign(VUE,{az:0,el:0,zoom:1,px:0,pz:0});vueGarder();appliquerVue(true);};
+}
+
+/* ---------- Vue libre : tourner, pencher, zoomer, déplacer (comme les échecs, lot 20) ----------
+   Un doigt qui glisse : tourner et pencher. Un doigt qui touche sans glisser : tirer. Deux doigts : pincer pour zoomer,
+   tourner les doigts pour tourner, les glisser ensemble pour déplacer la mer. Souris : glisser, molette.
+   Angle et zoom gardés sur l'appareil (bataille-vue3d) ; bouton ⌖ pour revenir à la vue normale. */
+const VUE={az:0,el:0,zoom:1,px:0,pz:0};
+try{const v=JSON.parse(localStorage.getItem("bataille-vue3d"));if(v)for(const k of ["az","el","zoom"])if(typeof v[k]==="number"&&isFinite(v[k]))VUE[k]=v[k];}catch(e){}
+function vueGarder(){try{localStorage.setItem("bataille-vue3d",JSON.stringify({az:VUE.az,el:VUE.el,zoom:VUE.zoom}));}catch(e){}}
+function appliquerVue(doux){
+  VUE.zoom=Math.min(1.6,Math.max(.3,VUE.zoom));VUE.az=Math.atan2(Math.sin(VUE.az),Math.cos(VUE.az));
+  const m=n/2+.5;VUE.px=Math.min(m,Math.max(-m,VUE.px));VUE.pz=Math.min(m,Math.max(-m,VUE.pz));
+  const b=document.getElementById("bRecentre");
+  if(b)b.hidden=!(Math.abs(VUE.az)>.02||Math.abs(VUE.el)>.02||Math.abs(VUE.zoom-1)>.02||Math.abs(VUE.px)>.05||Math.abs(VUE.pz)>.05);
+  if(!camera)return;
+  if(doux){allerVers(vueVoulue,.6);return;}
+  const p=pose(vueVoulue);cam.vers=p;if(cam.t>=1)placerCam(p);
+}
+function gestes(c){
+  const doigts=new Map();let geste=null,tir=false;
+  const mesure=()=>{const[a,b]=[...doigts.values()];return{d:Math.hypot(b.x-a.x,b.y-a.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};};
+  const aide=document.getElementById("aide3d");
+  const cacherAide=()=>{if(aide&&!aide.classList.contains("parti")){aide.classList.add("parti");try{localStorage.setItem("bataille-aide3d","1");}catch(e){}}};
+  if(aide){try{if(localStorage.getItem("bataille-aide3d"))aide.classList.add("parti");}catch(e){}}
+  c.addEventListener("contextmenu",e=>e.preventDefault());
+  c.addEventListener("pointerdown",e=>{
+    doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});try{c.setPointerCapture(e.pointerId);}catch(x){}
+    if(doigts.size===1){geste={t:"un",x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,bouge:e.button===2};tir=e.button===0;survol=caseSous(e);}
+    else{geste={t:"deux",m:mesure()};tir=false;}
+  });
+  c.addEventListener("pointermove",e=>{
+    if(!doigts.has(e.pointerId)){survol=caseSous(e);return;}
+    doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});if(!geste)return;
+    if(geste.t==="un"&&doigts.size===1){
+      if(!geste.bouge&&Math.hypot(e.clientX-geste.x0,e.clientY-geste.y0)>12){geste.bouge=true;tir=false;survol=null;cacherAide();}
+      if(!geste.bouge){survol=caseSous(e);return;}
+      VUE.az-=(e.clientX-geste.x)*.005;VUE.el+=(e.clientY-geste.y)*.006;geste.x=e.clientX;geste.y=e.clientY;appliquerVue();}
+    else if(geste.t==="deux"&&doigts.size>=2){
+      const m=mesure(),a=geste.m;cacherAide();survol=null;
+      VUE.zoom*=a.d/m.d;let da=m.ang-a.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;VUE.az-=da;
+      // glisser les deux doigts : la mer suit les doigts
+      const r=hote?hote.getBoundingClientRect():{height:600},d=camera.position.distanceTo(cam.cible||camera.position);
+      const f=d*2*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/(r.height||600),dx=(m.mx-a.mx)*f,dy=(m.my-a.my)*f;
+      const el=Math.max(.5,Math.sin(elevation())),ca=Math.cos(VUE.az),sa=Math.sin(VUE.az);
+      VUE.px+=-dx*ca-dy/el*sa;VUE.pz+=dx*sa-dy/el*ca;
+      geste.m=m;appliquerVue();}
+  });
+  const fin=e=>{if(!doigts.has(e.pointerId))return;doigts.delete(e.pointerId);
+    if(e.type==="pointerup"&&tir&&!doigts.size){tir=false;const c2=caseSous(e);if(c2!=null&&window.NB)NB.viser(c2);}
+    if(!doigts.size){if(geste&&geste.bouge!==false)vueGarder();geste=null;}
+    else if(doigts.size===1){const p=[...doigts.values()][0];geste={t:"un",x:p.x,y:p.y,x0:p.x,y0:p.y,bouge:true};}
+  };
+  c.addEventListener("pointerup",fin);c.addEventListener("pointercancel",fin);
+  c.addEventListener("wheel",e=>{e.preventDefault();VUE.zoom*=Math.exp(e.deltaY*.0012);cacherAide();appliquerVue();vueGarder();},{passive:false});
+  if(aide)setTimeout(cacherAide,9000);
 }
 function creerEau(){
   const g=new THREE.PlaneGeometry(220,220,180,180);g.rotateX(-Math.PI/2);
@@ -98,6 +148,7 @@ function poserNavire(nav,cote){
   const l=NB_TYPES[nav.t].l,g=navire((cote==="moi"?"fr_":"uk_")+nav.t);
   const a=posCase(nav.y*n+nav.x,cote);
   g.position.set(a.x+(nav.h?(l-1)/2:0),0,a.z+(nav.h?0:(l-1)/2));
+  g.rotation.order="YXZ"; // x : gîte (le navire penche sur le côté), z : la proue se lève quand il coule
   g.rotation.y=nav.h?0:-Math.PI/2;
   g.userData={nav,cote,phase:Math.random()*6,coule:0,coulant:false};
   scene.add(g);return g;
@@ -122,6 +173,13 @@ function feu(p){
   const fumees=[];for(let i=0;i<4;i++){const s=sprite(0x3a3a3a,.55,false);s.userData.t=i/4;fumees.push(s);g.add(s);}
   g.userData.flammes=flammes;g.userData.fumees=fumees;g.userData.phase=Math.random()*6;return g;
 }
+function epave(g){
+  const l=NB_TYPES[g.userData.nav.t].l,e=new THREE.Group();e.position.copy(g.position).setY(0);e.rotation.y=g.rotation.y;e.userData.type="epave";
+  const nappe=new THREE.Mesh(new THREE.CircleGeometry(.5,28),new THREE.MeshBasicMaterial({color:0x101418,transparent:true,opacity:.45,depthWrite:false}));
+  nappe.rotation.x=-Math.PI/2;nappe.scale.set(l*.75+.4,.9,1);nappe.position.y=.1;e.add(nappe);
+  const fumees=[];for(let i=0;i<7;i++){const s=sprite(i%2?0x2c2c2c:0x4a4a4a,.7,false);s.userData.t=i/7;s.userData.x=(Math.random()-.5)*(l-.6);fumees.push(s);e.add(s);}
+  e.userData.fumees=fumees;e.userData.phase=Math.random()*6;return e;
+}
 function animerMarques(t,dt){
   for(const g of marques.children){const u=g.userData;
     if(u.type==="bouee"){g.position.y=.04*Math.sin(t*2+u.phase);}
@@ -129,16 +187,24 @@ function animerMarques(t,dt){
       u.flammes.forEach((s,i)=>{const k=.45+.15*Math.sin(t*14+i*2+u.phase);s.scale.set(k*(1-i*.2),k*1.3,1);s.position.set(.06*Math.sin(t*9+i),.25+i*.08,0);});
       for(const s of u.fumees){s.userData.t=(s.userData.t+dt*.35)%1;const a=s.userData.t;s.position.set(.15*Math.sin(a*5+u.phase),.35+a*2.2,-a*.4);
         s.scale.setScalar(.35+a*1.2);s.material.opacity=.55*(1-a);}}
+    else if(u.type==="epave"){
+      for(const s of u.fumees){s.userData.t=(s.userData.t+dt*.18)%1;const a=s.userData.t;
+        s.position.set(s.userData.x+.3*Math.sin(a*4+u.phase),.3+a*4.5,-a*.8);s.scale.setScalar(.5+a*2.4);s.material.opacity=.7*Math.sin(Math.PI*Math.min(1,a*1.15));}}
   }
 }
 
 /* ---------- Caméra ---------- */
-function pose(vue){
-  const z=vue==="moi"?ecart:-ecart,asp=camera.aspect,v=THREE.MathUtils.degToRad(camera.fov);
+function base(){ // distance et hauteur de la vue normale
+  const asp=camera.aspect,v=THREE.MathUtils.degToRad(camera.fov);
   const r=(n/2+1.1)*1.05,hf=2*Math.atan(Math.tan(v/2)*asp),ang=Math.min(v,hf);
-  const d=r/Math.tan(ang/2)*1.02,dir=(asp<.9?new THREE.Vector3(0,1.7,.55):new THREE.Vector3(0,1.25,.8)).normalize(); // portrait : vue plus plongeante, la mer remplit l'écran
-  const cible=new THREE.Vector3(0,0,z+n*.04);
-  return {pos:cible.clone().addScaledVector(dir,d),cible};
+  return {d:r/Math.tan(ang/2)*1.02,el:asp<.9?Math.atan2(1.7,.55):Math.atan2(1.25,.8)}; // portrait : vue plus plongeante, la mer remplit l'écran
+}
+function elevation(){return Math.min(1.5,Math.max(.28,base().el+VUE.el));}
+function pose(vue){
+  const z=vue==="moi"?ecart:-ecart,b=base(),el=elevation();VUE.el=el-b.el;
+  const r=b.d*VUE.zoom,cible=new THREE.Vector3(VUE.px,0,z+n*.04+VUE.pz);
+  const dir=new THREE.Vector3(Math.sin(VUE.az)*Math.cos(el),Math.sin(el),Math.cos(VUE.az)*Math.cos(el));
+  return {pos:cible.clone().addScaledVector(dir,r),cible};
 }
 function allerVers(vue,duree=.9){vueVoulue=vue;const p=pose(vue);
   if(MOINS||!cam.vers){cam.de=cam.vers=p;cam.t=1;placerCam(p);return;}
@@ -211,16 +277,17 @@ function boucle(){
   const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
   eau.material.uniforms.t.value=t;
   for(const cote of ["moi","adv"])for(const g of navires[cote]){const u=g.userData;
-    if(u.coulant){u.coule=Math.min(1,u.coule+dt/2.2);}
-    const s=u.coule;
-    g.position.y=MOINS?0:.03*Math.sin(t*1.2+u.phase)-s*.32;
-    g.rotation.z=(MOINS?0:.02*Math.sin(t*.9+u.phase))+s*.35;g.rotation.x=s*.12;
+    if(u.coulant){u.coule=Math.min(1,u.coule+dt/3.4);}
+    // il coule : il gîte d'abord, puis la poupe s'enfonce, la proue se lève, et il ne reste qu'une épave qui dépasse
+    const s=u.coule,a=Math.min(1,s*2.2),b=s*s*(3-2*s),vit=MOINS?0:1-s;
+    g.position.y=vit*.03*Math.sin(t*1.2+u.phase)-b*.36;
+    g.rotation.x=a*a*.32+(MOINS?0:.02*vit*Math.sin(t*.9+u.phase));g.rotation.z=b*.24;
     if(u.coulant&&s>=1)u.coulant=false;}
   animerMarques(t,dt);animerEffets(dt);
   volants=volants.filter(m=>{if(m.userData.tick)m.userData.tick(dt);return !!m.userData.tick;});
   if(cam.t<1){cam.t=Math.min(1,cam.t+dt/cam.duree);const k=cam.t<.5?2*cam.t*cam.t:1-Math.pow(-2*cam.t+2,2)/2;
     camera.position.lerpVectors(cam.de.pos,cam.vers.pos,k);cam.cible=cam.de.cible.clone().lerp(cam.vers.cible,k);camera.lookAt(cam.cible);}
-  else if(cam.vers)camera.position.copy(cam.vers.pos);
+  else if(cam.vers)placerCam(cam.vers);
   if(secousse>0){secousse=Math.max(0,secousse-dt);const a=secousse*.6;camera.position.x+=(Math.random()-.5)*a;camera.position.y+=(Math.random()-.5)*a;}
   if(cadre){cadre.visible=!!cadre.userData.on;cadre.material.opacity=.55+.4*Math.sin(t*4);}
   if(survolMesh){const ok=cadre&&cadre.userData.on&&survol!=null&&!(etatCourant&&etatCourant.tirs[NB.MOI].has(survol));survolMesh.visible=ok;
@@ -258,8 +325,10 @@ const NB3D={ok:false,
     marques.clear();
     for(const [r,cote] of [[moi,"adv"],[lui,"moi"]])for(const [c,t] of e.tirs[r]){const p=posCase(c,cote);
       if(t.touche)marques.add(feu(p));else marques.add(bouee(p));}
-    navires.adv.forEach((g,i)=>{const c=e.coules[moi].includes(i);g.visible=c||!!revele;if(c&&!g.userData.coulant)g.userData.coule=1;if(!c&&revele)teinter(g,.8);});
+    navires.adv.forEach((g,i)=>{const c=e.coules[moi].includes(i);g.visible=c||!!revele;if(c&&!g.userData.coulant){g.userData.coule=1;teinter(g,.6);}if(!c&&revele)teinter(g,.8);});
     navires.moi.forEach((g,i)=>{if(e.coules[lui].includes(i)&&!g.userData.coulant){g.userData.coule=1;teinter(g,.45);}});
+    navires.adv.forEach((g,i)=>{if(e.coules[moi].includes(i))marques.add(epave(g));});
+    navires.moi.forEach((g,i)=>{if(e.coules[lui].includes(i))marques.add(epave(g));});
     if(cadre)cadre.userData.on=!!vise&&(vueForcee||vueVoulue)==="adv";
     // la caméra suit le tour, sauf si l'enfant a choisi une vue (jusqu'au prochain changement de tour)
     const voulue=e.gagnant?(e.gagnant===moi?"adv":"moi"):e.tour===moi?"adv":"moi";
@@ -280,8 +349,14 @@ const NB3D={ok:false,
       if(coup.touche){explosion(arrivee,coup.coule);marques.add(feu(arrivee.clone().setY(0)));}else{gerbe(arrivee);marques.add(bouee(arrivee.clone().setY(0)));}
       impact();});
     if(coup.coule){const g=(cote==="adv"?navires.adv:navires.moi)[coup.nav];
-      if(g){g.visible=true;g.userData.coule=0;g.userData.coulant=true;if(cote==="moi")teinter(g,.45);
-        const c=g.position.clone();setTimeout(()=>explosion(c.clone().setY(.2),true),500);await new Promise(r=>setTimeout(r,1800));}}
+      if(g){g.visible=true;g.userData.coule=0;g.userData.coulant=true;teinter(g,cote==="moi"?.45:.6);
+        const c=g.position.clone(),l=NB_TYPES[g.userData.nav.t].l,axe=new THREE.Vector3(1,0,0).applyAxisAngle(new THREE.Vector3(0,1,0),g.rotation.y);
+        marques.add(epave(g));
+        setTimeout(()=>explosion(c.clone().setY(.2),true),450);
+        // gerbes et remous le long de la coque pendant qu'il s'enfonce
+        for(let k=0;k<5;k++)setTimeout(()=>gerbe(c.clone().addScaledVector(axe,(Math.random()-.5)*(l-.4))),1100+k*420);
+        secousse=.35;
+        await new Promise(r=>setTimeout(r,3400));}}
     else await new Promise(r=>setTimeout(r,coup.touche?900:700));
   }
 };
