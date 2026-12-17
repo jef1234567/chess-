@@ -37,5 +37,24 @@ L'onglet « Duel » permet de jouer à deux sur deux appareils. L'un crée le du
 - Pour un autre relais ntfy (par exemple auto-hébergé) : `localStorage.setItem("salle-armes-relais","https://mon-relais")` dans la console.
 - L'Action « Test du relais du duel » vérifie que ntfy.sh accepte les envois depuis un navigateur.
 
+## Bataille navale
+Deuxième jeu de la famille, dans le dossier `bataille/` (adresse : `…/bataille/`, lien « ⚓ Jouer à la bataille navale » dans le choix du joueur). S'installe à part sur l'écran d'accueil et marche hors ligne (cache `bataille/sw.js`).
+- Ta flotte française contre une flotte anglaise : porte-avions (5 cases), porte-hélicoptères ou destroyer (4), frégate (3), sous-marin (3), patrouilleur (2). Les navires ne se touchent pas.
+- Trois mers : petite (6 × 6, 3 navires, pour les petits), moyenne (8 × 8, 4 navires), grand océan (10 × 10, 5 navires).
+- Contre l'ordinateur : Mousse (au hasard), Capitaine (finit les navires touchés), Amiral (calcule où les navires ont le plus de chances d'être).
+- À distance, téléphone contre téléphone : « Inviter quelqu'un » donne un code et un lien à partager ; même relais ntfy.sh et même chiffrement que le duel des échecs. Chaque message porte la flotte de son auteur (chiffrée) et la liste des tirs.
+- Vue 3D (three.js) ou 2D : missiles qui volent d'une mer à l'autre, explosions, gerbes d'eau, navires qui coulent, secousses, vibrations du téléphone, sons synthétisés ; « Touché ! », « Coulé ! » dits à voix haute pour les petits. Rien ne bouge avec « réduire les animations ».
+- Règles vérifiées par `node tools/verifier-bataille.js` (flottes valides, parties complètes à chaque niveau).
+
+Navires 3D, tous sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr), pris sur [Sketchfab](https://sketchfab.com), convertis avec Blender par `tools/blender/flotte.py` en `bataille/modeles/flotte.glb` et en images vues de dessus `bataille/images/` (simplifiés, mis à l'échelle, textures réduites ; frégate Gowind recolorée) :
+- « Charles De Gaulle Aircraft Carrier », « MISTRAL CLASS LHD », « HMS Queen Elizabeth R08 Aircraft Carrier », « TYPE-45 DESTROYER CLASS », « TYPE-23 CLASS FRIGATE » par MirzaArrafiERV_45
+- « Gowind 3100 frigate » par ammar_ssr
+- « Submarine : Le Triomphant » par matteomansion
+- « Lowpoly Uss hurricane (PC-3) » par S1Priv
+- « HMS Vanguard S28 » par hrd4588
+- « HMS Clyde » par zaklloyd
+
+Les adresses Sketchfab exactes (identifiants des modèles) sont en tête de `tools/blender/flotte.py`.
+
 ## Licence
 GPL-3.0 (voir `LICENSE`). Le code source complet est dans ce dépôt ; celui de Stockfish.js est sur https://github.com/nmrugg/stockfish.js.

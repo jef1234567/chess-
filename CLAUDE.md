@@ -12,7 +12,7 @@ Licence : GPL-3 (fichier `LICENSE`), imposée par Stockfish.
 ## Cibles techniques
 - Appareil principal : tablette Samsung Android (achetée vers 2022), Chrome. Test de développement : smartphone Android.
 - L'iPad 1re génération n'est PAS une cible.
-- Hors ligne obligatoire pour tout sauf le mode connecté (lot 5) et le duel à distance (lot 13, relais ntfy.sh, coups chiffrés). Aucun appel réseau ailleurs.
+- Hors ligne obligatoire pour tout sauf le mode connecté (lot 5), le duel à distance (lot 13, relais ntfy.sh, coups chiffrés) et la bataille navale à distance (lot 21, même relais). Aucun appel réseau ailleurs.
 - Pas de framework, pas d'étape de build : HTML, CSS et JavaScript simples servis tels quels par GitHub Pages.
 - Toute ressource (police, script, image, son) est dans le dépôt et listée dans `sw.js`. Changer `V` dans `sw.js` à chaque version.
 
@@ -26,6 +26,7 @@ Licence : GPL-3 (fichier `LICENSE`), imposée par Stockfish.
 - `chess.js` : règles du jeu (chess.js 0.10.3, BSD-2), ne pas modifier.
 - `sw.js` + `manifest.webmanifest` : installation et cache hors ligne.
 - `fonts/`, `icons/`, `pieces/` (jeux de pièces SVG, MIT) : ressources locales.
+- `bataille/` (lot 21) : bataille navale, appli à part avec ses propres `sw.js` (à tenir à jour, changer `V`), manifeste et icônes ; `js/regles.js` (règles, ordinateur, aussi pour node), `js/jeu.js` (écrans, 2D, effets), `js/distance.js` (relais, comme `js/duel.js`), `js/vue3d.js` (module three.js), `modeles/flotte.glb` et `images/` générés par `tools/blender/flotte.py` (ne pas modifier à la main). Vérifiée par `tools/verifier-bataille.js`.
 
 ## Règles de travail
 - Une branche par lot (`lot-1-socle`, …), fusion dans `main` après vérification.

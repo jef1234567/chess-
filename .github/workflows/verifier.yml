@@ -15,3 +15,5 @@ jobs:
         run: node tools/verifier.js
       - name: Vérifier que sw.js liste toutes les ressources
         run: node tools/verifier-cache.js
+      - name: Vérifier les règles de la bataille navale
+        run: node tools/verifier-bataille.js

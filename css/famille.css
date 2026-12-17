@@ -87,3 +87,6 @@ body.age-petit .parchemin{cursor:pointer}
 body.age-adulte .parchemin p.astuce{opacity:.75}
 
 @media (prefers-reduced-motion:reduce){button.profil,nav button[aria-current="true"] .ico{animation:none}button{transition:none}}
+
+/* Lien vers l'autre jeu de la famille (bataille navale) */
+.autre-jeu{display:block;margin:14px auto 0;width:max-content;padding:10px 18px;border-radius:14px;background:#13315c;border:2px solid #3b74b0;color:#eef4fa;font-weight:800;text-decoration:none}

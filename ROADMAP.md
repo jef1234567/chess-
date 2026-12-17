@@ -182,3 +182,14 @@ Demande de Jean-François (2026-12-16) : tourner le plateau à la main, reculer,
 - ✅ Bouton ⌖ dans le bandeau (visible seulement si la vue a bougé) pour revenir à la vue normale. Vue gardée sur l'appareil (`salle-armes-vue3d`, hors sauvegarde des joueurs).
 - ✅ Testé dans Chromium : rotation à la souris, molette, pincement à deux doigts (simulé), coup e2-e4 joué au toucher sur la vue tournée, retour à la vue normale, aucune erreur.
 - ⏳ Essai sur la tablette (sensibilité des gestes).
+
+## Lot 21 — Bataille navale ✅ (sauf essai sur tablette et téléphones)
+Demande de Jean-François (2026-12-17) : même chose que les échecs pour la bataille navale : seul sur la tablette contre l'ordinateur, et à distance téléphone contre téléphone avec une invitation ; navires 3D de Sketchfab (français contre anglais), très visuel (missiles, vibrations, bruit).
+- ✅ Dossier `bataille/` : appli à part (sa page, son `sw.js`, son manifeste, ses icônes), lien depuis le choix du joueur des échecs. Le `sw.js` des échecs ne supprime plus que ses propres caches.
+- ✅ Règles (`bataille/js/regles.js`) : trois mers (6, 8, 10 cases), navires qui ne se touchent pas, tirs alternés. Ordinateur Mousse, Capitaine, Amiral. Vérifiées par `tools/verifier-bataille.js` (ajouté à l'Action de vérification).
+- ✅ Joueurs de la famille repris du registre des échecs ; mer et niveau proposés selon l'âge ; voix pour les 6 ans et moins ; victoires et défaites par joueur.
+- ✅ Placement au doigt (glisser, toucher pour tourner, au hasard).
+- ✅ À distance : même relais ntfy.sh et même chiffrement que le duel (`bataille/js/distance.js`), code et lien d'invitation `#partie=…`, revanche, abandon.
+- ✅ Vue 3D (navires de Sketchfab CC BY, `tools/blender/flotte.py`) et vue 2D (mêmes navires vus de dessus) : missile avec traînée, explosion, gerbe, navire qui coule, secousse ; vibrations et sons synthétisés.
+- ✅ Testé dans Chromium en 360×740, 412×892 et 1280×800 : placement, parties contre l'ordinateur en 2D et 3D, partie à distance entre deux navigateurs (relais simulé : ntfy.sh n'est pas joignable depuis les sessions Claude), aucune erreur ; vérifications vertes.
+- ⏳ Essai sur la tablette et sur deux téléphones (vrai relais, fluidité de la 3D, vibrations, volume).

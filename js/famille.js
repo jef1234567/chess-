@@ -155,7 +155,8 @@ function choixOuvrir(){
       <button type="button" data-ancien="">À personne (elle reste gardée de côté)</button></div>`;
   }else{
     a.innerHTML=`<div class="choix-boite"><h2>Qui joue aujourd'hui ?</h2>
-      <div class="choix-grille">${FAM.profils.map((p,i)=>`<button type="button" class="profil" style="--i:${i}" data-id="${p.id}">${ecusson(p)}<b>${esc(p.nom)}</b><span>${ageTexte(p)}</span><em>${resumeDe(p)}</em></button>`).join("")}</div></div>`;
+      <div class="choix-grille">${FAM.profils.map((p,i)=>`<button type="button" class="profil" style="--i:${i}" data-id="${p.id}">${ecusson(p)}<b>${esc(p.nom)}</b><span>${ageTexte(p)}</span><em>${resumeDe(p)}</em></button>`).join("")}</div>
+      <a class="autre-jeu" href="bataille/">⚓ Jouer à la bataille navale</a></div>`;
   }
   a.classList.add("on");
 }
