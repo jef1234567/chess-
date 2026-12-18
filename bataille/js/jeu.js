@@ -403,3 +403,11 @@ addEventListener("nb3d-pret",()=>{if(!S.vue)S.vue="3d";vue();if(P&&document.body
   accueil();
 })();
 if("serviceWorker" in navigator)addEventListener("load",()=>navigator.serviceWorker.register("sw.js").catch(()=>{}));
+
+/* Repli sans requêtes de conteneur (vieux Chrome, ex. Tab A7 réinitialisée) : les navires verticaux prenaient une taille fausse. */
+(function(){
+  if(window.CSS&&CSS.supports&&CSS.supports("container-type","inline-size"))return;
+  const fit=g=>{const n=+getComputedStyle(g).getPropertyValue("--n")||10;const v=g.clientWidth/n+"px";if(g.clientWidth&&g.style.getPropertyValue("--cw")!==v)g.style.setProperty("--cw",v);};
+  const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target)));
+  document.querySelectorAll(".grille").forEach(g=>{ro.observe(g);new MutationObserver(()=>fit(g)).observe(g,{attributes:true,attributeFilter:["style"]});fit(g);});
+})();

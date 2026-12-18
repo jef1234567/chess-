@@ -408,3 +408,18 @@ body.v3d.vueBougee .bRecentre{display:inline-block}
   .jeu>.mission>div:nth-child(2){flex:1 1 120px}
   .jeu>.mission .outils{flex:1 0 100%;justify-content:flex-end;flex-wrap:wrap}
 }
+/* Navigateur sans requêtes de conteneur (Chrome d'origine de la Tab A7 après réinitialisation) : js/app.js mesure
+   les cases et pose --q (1 % de l'échiquier) et --m (1 % du petit côté de la zone de jeu) ; le plateau est placé en absolu. */
+@supports not (container-type:size){
+  .slot{position:relative;overflow:hidden}
+  .pc span{font-size:calc(var(--q,4px)*9.6)}
+  .sq .co{font-size:clamp(8px,calc(var(--q,4px)*1.7),14px)}
+  .sceau div{width:min(calc(var(--m,4px)*46),300px);font-size:clamp(20px,calc(var(--m,4px)*6.5),44px)}
+  .promo-boite{padding:calc(var(--q,4px)*4) calc(var(--q,4px)*4) calc(var(--q,4px)*3)}
+  .promo-boite p{margin:0 0 calc(var(--q,4px)*3);font-size:clamp(16px,calc(var(--q,4px)*5),30px)}
+  .promo-choix{gap:calc(var(--q,4px)*2.5);margin-bottom:calc(var(--q,4px)*3)}
+  .promo-choix button{gap:var(--q,4px);padding:calc(var(--q,4px)*2) var(--q,4px)}
+  .promo-choix em{font-size:clamp(11px,calc(var(--q,4px)*2.8),18px)}
+  .pp{width:calc(var(--q,4px)*15);height:calc(var(--q,4px)*15)}
+  .pp span{font-size:calc(var(--q,4px)*12)}
+}

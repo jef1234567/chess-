@@ -325,3 +325,20 @@ if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWo
   });
   maj();
 })();
+
+/* Repli sans requêtes de conteneur (vieux Chrome, ex. Tab A7 réinitialisée) : on mesure chaque zone de jeu et on dimensionne
+   le plateau à la main ; sinon il retombe à la taille minimale (un petit carré au milieu de l'écran). */
+(function(){
+  if(window.CSS&&CSS.supports&&CSS.supports("container-type","size"))return;
+  function fit(sl){const p=sl.querySelector(".plateau");if(!p||sl.hidden)return;const w=sl.clientWidth,h=sl.clientHeight;if(!w||!h)return;
+    const v3=document.body.classList.contains("v3d"),pw=v3?w:Math.min(w,h),ph=v3?h:pw;
+    Object.assign(p.style,{position:"absolute",width:pw+"px",height:ph+"px",left:(w-pw)/2+"px",top:(h-ph)/2+"px"});
+    sl.style.setProperty("--m",Math.min(w,h)/100+"px");
+    const b=p.querySelector(".board"),q=((b&&b.clientWidth)||pw)/100+"px";sl.style.setProperty("--q",q);if(b)b.style.setProperty("--q",q);
+    if(window.B3&&B3.taille)try{B3.taille();}catch(e){}}
+  const tous=()=>document.querySelectorAll(".slot").forEach(fit);
+  const ro=new ResizeObserver(es=>es.forEach(e=>fit(e.target))),mo=new MutationObserver(m=>m.forEach(x=>fit(x.target)));
+  document.querySelectorAll(".slot").forEach(s=>{ro.observe(s);mo.observe(s,{childList:true});});
+  new MutationObserver(tous).observe(document.body,{attributes:true,attributeFilter:["class"]});
+  addEventListener("resize",tous);tous();
+})();

@@ -36,6 +36,7 @@ Légende : ✅ fait · 🔄 en cours · ⏳ à faire
 - ✅ Bouton « Montre le bon coup » qui joue le meilleur coup sur l'échiquier.
 - ✅ Les 20 dernières parties sont gardées dans le blason (« Mes parties ») avec un bouton « Conseil » ; sauvegarde migrée sans perte.
 - ✅ Testé dans Chromium : mat manqué bien repéré ; partie de 80 demi-coups analysée en 3 s avec un processeur ralenti 4 fois.
+- ✅ Cause trouvée sur photo de la tablette : après réinitialisation, Chrome est revenu à sa version d'usine, sans requêtes de conteneur (`cqw`, `container-type`) ; l'échiquier retombait à 120 px. Repli ajouté (fin de `js/app.js` et `css/app.css`, fin de `bataille/js/jeu.js` et `bataille/bataille.css`) : le plateau et les navires verticaux sont dimensionnés en JavaScript quand le navigateur ne connaît pas ces unités. Testé en simulant un tel navigateur (2D, 3D, paysage, portrait). Caches : `salle-armes-v24`, `bataille-navale-v4`.
 - ⏳ Essai sur la tablette.
 
 ## Lot 5 — Mode connecté ✅ (sauf essai avec une vraie clé)

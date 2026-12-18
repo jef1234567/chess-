@@ -184,3 +184,5 @@ body.grosse main{animation:secousse .7s 2}
 @media (prefers-reduced-motion:reduce){
   *,*::before,*::after{animation:none!important;transition:none!important}
 }
+/* Sans requêtes de conteneur (vieux Chrome) : js/jeu.js pose --cw, la largeur d'une case en pixels. */
+@supports not (container-type:inline-size){.grille .nav.v img{width:calc(var(--l) * var(--cw,40px))}}
