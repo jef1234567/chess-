@@ -201,3 +201,11 @@ Demande de Jean-François (2026-12-17) : la mer prenait la moitié de l'écran ;
 - ✅ Navire coulé : il gîte, la poupe s'enfonce, la proue se lève, gerbes le long de la coque ; l'épave reste avec une nappe sombre et une colonne de fumée.
 - ✅ Testé dans Chromium en 412×860 et 1280×800 (tir au doigt, glisser sans tirer, pincer), vérifications vertes.
 - ⏳ Essai sur la tablette (fluidité, gestes).
+
+## Lot 23 — Correctifs tablette Galaxy Tab A7 (SM-T500) ✅ (sauf essai sur tablette)
+Retour de Jean-François (2026-12-18) : sur la Tab A7, rien ne se passe en partie, affichage inadapté ; bataille navale : navires décalés, certains hors de la grille.
+- ✅ Échecs : petite tablette (3 Go de mémoire ou moins) → 2D par défaut, 3D allégée si choisie (pas d'anticrénelage, résolution 1, ombres réduites) ; si la 3D perd son contexte WebGL, retour automatique en 2D au lieu d'un échiquier vide. Réglage `vue` vide par défaut (suit l'appareil).
+- ✅ Échecs : en paysage, le bandeau de la colonne de droite passe sur deux lignes (titre lisible, outils dessous) au lieu d'écraser le titre et de couper les boutons.
+- ✅ Bataille navale 3D : chaque navire est mis à l'échelle de ses cases (90 % en longueur, jamais plus large que sa rangée) ; fini le porte-avions trop court et les gros navires qui sortent de la grille.
+- ✅ Testé dans Chromium en 960×600, 1333×800 et 800×1333 (toucher pour jouer, bascule 2D/3D, perte de contexte), vérifications vertes. Caches : `salle-armes-v23`, `bataille-navale-v3`.
+- ⏳ Essai sur la tablette.

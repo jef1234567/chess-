@@ -137,15 +137,18 @@ function caseSous(e){
 }
 
 /* ---------- Navires ---------- */
-function navire(id){
+function navire(id,l){
   const src=modeles.getObjectByName(id);if(!src)return new THREE.Group();
   const o=src.clone(true);o.position.set(0,0,0);o.rotation.set(0,0,0);
   o.traverse(m=>{if(m.isMesh){m.material=m.material.clone();}});
-  o.scale.set(1,1.4,2.1); // plus larges et plus hauts que nature : bien visibles par les enfants
+  // Le navire remplit 90 % de ses cases en longueur et ne déborde jamais de sa rangée en largeur
+  // (le modèle du porte-avions est trop court, et un élargissement fixe faisait sortir les gros navires de la grille).
+  const t=new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3());
+  o.scale.set(l*.9/t.x,1.4,Math.min(2.1,.85/t.z)); // plus hauts et plus larges que nature, mais dans leurs cases
   const g=new THREE.Group();g.add(o);return g;
 }
 function poserNavire(nav,cote){
-  const l=NB_TYPES[nav.t].l,g=navire((cote==="moi"?"fr_":"uk_")+nav.t);
+  const l=NB_TYPES[nav.t].l,g=navire((cote==="moi"?"fr_":"uk_")+nav.t,l);
   const a=posCase(nav.y*n+nav.x,cote);
   g.position.set(a.x+(nav.h?(l-1)/2:0),0,a.z+(nav.h?0:(l-1)/2));
   g.rotation.order="YXZ"; // x : gîte (le navire penche sur le côté), z : la proue se lève quand il coule

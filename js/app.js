@@ -320,7 +320,7 @@ if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWo
   function maj(){document.body.classList.toggle("replie",replie);
     document.querySelectorAll(".bPlus").forEach(b=>{b.setAttribute("aria-expanded",String(!replie));b.textContent=replie?"⋯":"✕";});}
   document.addEventListener("click",e=>{
-    if(e.target.closest(".bVue")){S.vue=S.vue==="2d"?"3d":"2d";save();if(window.B3)B3.majVue();if(typeof majApparence==="function")majApparence();}
+    if(e.target.closest(".bVue")){S.vue=(S.vue||window.VUE_DEFAUT||"3d")==="2d"?"3d":"2d";save();if(window.B3)B3.majVue();if(typeof majApparence==="function")majApparence();}
     else if(e.target.closest(".bPlus")){replie=!replie;try{localStorage.setItem("salle-armes-replie",replie?"1":"0");}catch(err){}maj();}
   });
   maj();

@@ -17,24 +17,29 @@ const ejectees=[]; // pièces prises en vol hors du plateau
 const souris={x:0,y:0};
 const ray=new THREE.Raycaster(),plan=new THREE.Plane(new THREE.Vector3(0,1,0),-H);
 
-const veut3d=()=>typeof S==="object"&&S&&S.vue!=="2d";
+// Petite tablette (3 Go de mémoire ou moins, ex. Galaxy Tab A7) : 2D par défaut et 3D allégée ; la 3D reste au choix du joueur.
+const FAIBLE=!!(navigator.deviceMemory&&navigator.deviceMemory<=3);
+window.VUE_DEFAUT=FAIBLE?"2d":"3d";
+const veut3d=()=>typeof S==="object"&&S&&(S.vue||window.VUE_DEFAUT)==="3d";
 const WEBGL=(()=>{try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}})();
-const webglOk=()=>WEBGL;
+let perdu=false; // contexte WebGL perdu (mémoire saturée) : on repasse en 2D au lieu d'un échiquier vide
+const webglOk=()=>WEBGL&&!perdu;
 document.body.classList.toggle("sans3d",!WEBGL);
 
 /* ---------- Scène ---------- */
 function creer(){
-  renderer=new THREE.WebGLRenderer({antialias:true,alpha:true});
-  renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-  renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+  renderer=new THREE.WebGLRenderer({antialias:!FAIBLE,alpha:true,powerPreference:"high-performance"});
+  renderer.setPixelRatio(Math.min(devicePixelRatio,FAIBLE?1:2));
+  renderer.shadowMap.enabled=true;renderer.shadowMap.type=FAIBLE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
   const cv=renderer.domElement;cv.className="vue3d";cv.setAttribute("aria-hidden","true");
+  cv.addEventListener("webglcontextlost",e=>{e.preventDefault();perdu=true;majVue();if(typeof draw==="function")try{draw();}catch(x){}});
   scene=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose();scene.environmentIntensity=.6;
   camera=new THREE.PerspectiveCamera(32,1,.1,100);
   hemi=new THREE.HemisphereLight(0xfff4e0,0x2a3557,.35);scene.add(hemi);
   sol=new THREE.DirectionalLight(0xfff1d6,1.8);sol.position.set(-5,7,2.5);sol.castShadow=true;
-  sol.shadow.mapSize.set(1024,1024);Object.assign(sol.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});sol.shadow.bias=-.0005;sol.shadow.normalBias=.02;
+  sol.shadow.mapSize.set(FAIBLE?512:1024,FAIBLE?512:1024);Object.assign(sol.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});sol.shadow.bias=-.0005;sol.shadow.normalBias=.02;
   scene.add(sol);
   bougie=new THREE.PointLight(0xff9a3c,0,16,1.6);bougie.position.set(4.6,2.4,-1.2);scene.add(bougie); // toujours là (éteinte) : pas de recompilation des matériaux
   halo=lueur(255,40,30);eclat=lueur(255,225,140);

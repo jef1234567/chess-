@@ -402,3 +402,9 @@ body.replie .outils .deplie{display:none}
 /* Lot 20 : vue libre en 3D, bouton pour revenir à la vue normale */
 .bRecentre{display:none;min-width:36px;font-weight:800}
 body.v3d.vueBougee .bRecentre{display:inline-block}
+/* Correctif tablette paysage (Tab A7) : colonne de droite étroite, le bandeau passe sur deux lignes au lieu d'écraser le titre ; les outils vont dessous, alignés à droite. */
+@media (orientation:landscape) and (min-width:600px){
+  .jeu>.mission{flex-wrap:wrap;row-gap:6px}
+  .jeu>.mission>div:nth-child(2){flex:1 1 120px}
+  .jeu>.mission .outils{flex:1 0 100%;justify-content:flex-end;flex-wrap:wrap}
+}
