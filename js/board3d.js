@@ -182,8 +182,8 @@ function habiller(m){const u=m.userData,mod=modeles&&modeles[u.coul+u.t.toUpperC
 function nouvelle(el){const coul=el.classList.contains("b")?"b":"w";
   const m=new THREE.Group();
   m.userData={t:typeDe(el),coul,sq:null,anim:null,leve:0};habiller(m);scene.add(m);meshes.set(el,m);return m;}
-function orienter(m){ // cavaliers presque de profil : on reconnaît la tête de cheval, tournée un peu vers l'adversaire
-  const bas=(m.userData.coul==="w")!==flip;m.rotation.y=m.userData.t==="n"?(bas?.4:-.4):(bas?0:Math.PI);}
+function orienter(m){ // cavaliers presque de profil : on reconnaît la tête de cheval, tournée un peu vers l'adversaire ; l'entaille des fous reste face au joueur
+  const bas=(m.userData.coul==="w")!==flip;m.rotation.y=m.userData.t==="n"?(bas?.4:-.4):m.userData.t==="b"||bas?0:Math.PI;}
 
 function sync(t){
   const vus=new Set(),dragEl=typeof glis!=="undefined"&&glis&&glis.bouge?glis.el:null;

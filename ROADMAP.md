@@ -216,6 +216,6 @@ Demande de Jean-François (2026-12-23) : améliorer le rendu des pièces, en gar
 - ✅ Cavaliers : vraie tête de cheval (yeux, naseaux, oreilles, crinière de cuivre) sculptée dans `tools/blender/sculpture.py` sur le socle de Flo ; montrés presque de profil.
 - ✅ Matières : ivoire et ébène finement veinés (deux petites images dans `plateau.glb`), cuivre plus profond qui reflète une salle dessinée dans `js/board3d.js` (fenêtres, lustre), calculée une seule fois au départ.
 - ✅ Lumière : creux ombrés cuits dans le modèle, ombre douce au pied de chaque pièce (un seul appel de dessin), liseré clair sur les pièces sombres.
-- ✅ Vu de haut : couronne à quatre arceaux et croix à quatre branches pour le roi, entaille de cuivre pour le fou, couronne dentelée pour la dame.
+- ✅ Vu de haut : couronne à quatre arceaux et croix à quatre branches pour le roi, entaille du fou doublée de cuivre et tournée vers le joueur, couronne dentelée pour la dame.
 - ✅ Fluidité : environ 172 000 triangles pour les 32 pièces au lieu de 206 000.
 - ⏳ Essai sur la tablette.

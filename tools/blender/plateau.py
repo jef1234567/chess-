@@ -12,7 +12,7 @@ Sortie : une case mesure 1, le dessus des cases est à z=0.
   centrée sur l'origine ; les cavaliers regardent vers +x (comme dans pieces.py).
 Les matériaux du FBX n'ont pas de couleur (textures absentes) : on les règle ici.
 Lot 24, ajouts au modèle de Flo (formes et veines dans sculpture.py) : vraie tête de cheval sur le socle
-du cavalier, couronne fermée et croix à quatre branches du roi, entaille de la mitre du fou, veines de
+du cavalier, couronne fermée et croix à quatre branches du roi, entaille du fou doublée de cuivre, veines de
 l'ivoire et de l'ébène, ombres cuites dans les sommets.
 """
 import bpy, bmesh, math, os, sys
@@ -203,12 +203,40 @@ def couronne_du_roi(ob):
     joindre(ob, ajouts)
 
 def mitre_du_fou(ob):
-    """Entaille en biais, doublée de métal, comme sur les fous classiques."""
-    bm = bmesh.new(); bmesh.ops.create_cube(bm, size=1)
-    bm.transform(Matrix.Translation((.175, 0, 1.64)) @ Matrix.Rotation(math.radians(-55), 4, "Y") @ Matrix.Diagonal((.36, .6, .066, 1)))
-    lame = objet("lame", bm, materiau(ob, True))
-    modifier(ob, "BOOLEAN", object=lame, operation="DIFFERENCE", solver="EXACT", material_mode="TRANSFER")
-    bpy.data.objects.remove(lame, do_unlink=True)
+    """L'entaille de la mitre existe dans le modèle de Flo : on la double de métal et on la tourne vers le joueur."""
+    metal = [m.name for m in ob.data.materials].index(materiau(ob, True).name)
+    bm = bmesh.new(); bm.from_mesh(ob.data); bm.normal_update()
+    mitre = {f for f in bm.faces if f.material_index != metal and 1.3 < f.calc_center_median().z < 1.84}
+    # départ : les faces tournées vers l'axe de la pièce ; on s'étend jusqu'aux arêtes vives de l'entaille
+    vers_axe = lambda f: f.normal.dot(Vector((*f.calc_center_median().xy, 0)).normalized()) < -.15
+    pile = [f for f in mitre if vers_axe(f)]
+    entaille = set(pile)
+    while pile:
+        for e in pile.pop().edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle() < math.radians(30):
+                for f in e.link_faces:
+                    if f in mitre and f not in entaille:
+                        entaille.add(f); pile.append(f)
+    # la paroi du haut est l'autre côté du pli : ses faces sont en retrait du profil de la mitre
+    cote = 1 if sum(f.calc_center_median().y for f in entaille) > 0 else -1
+    profil = sorted((v.co.z, v.co.xy.length) for v in bm.verts if v.co.y * cote < -.02 and v.co.z > 1.25)
+    def rayon(z):
+        return max(r for h, r in profil if abs(h - z) < .012) if any(abs(h - z) < .012 for h, r in profil) else 9
+    profonds = [f for f in mitre - entaille if f.calc_center_median().y * cote > 0 and f.calc_center_median().z < 1.75
+                and f.calc_center_median().xy.length < .7 * rayon(f.calc_center_median().z) < 6]
+    pile = list(profonds); entaille |= set(pile)
+    while pile:
+        for e in pile.pop().edges:
+            if len(e.link_faces) == 2 and e.calc_face_angle() < math.radians(30):
+                for f in e.link_faces:
+                    if f in mitre and f not in entaille:
+                        entaille.add(f); pile.append(f)
+    print("entaille du fou :", len(entaille), "faces sur", len(mitre), "côté", cote)
+    assert 0 < len(entaille) < .5 * len(mitre)
+    for f in entaille:
+        f.material_index = metal
+    bm.to_mesh(ob.data); bm.free()
+    ob.data.transform(Matrix.Rotation(math.radians(-90 * cote - 35), 4, "Z"))
 
 RETOUCHES = {"N": tete_de_cheval, "K": couronne_du_roi, "B": mitre_du_fou}
 for nom, ob in gardes.items():

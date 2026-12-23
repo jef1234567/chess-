@@ -1,4 +1,4 @@
 Jeu d’échecs 3D (plateau et 32 pièces), modélisé par Flo.
 Licence : Creative Commons Attribution 4.0 International (CC BY 4.0), https://creativecommons.org/licenses/by/4.0/
 Accord donné à Jean-François le 2026-12-15 pour la publication dans ce dépôt.
-Modifications : conversion en glTF, couleurs des matériaux, simplification, tête du cavalier resculptée, couronne du roi, entaille du fou, veines et ombres cuites (tools/blender/plateau.py et sculpture.py).
+Modifications : conversion en glTF, couleurs des matériaux, simplification, tête du cavalier resculptée, couronne du roi, entaille du fou en cuivre, veines et ombres cuites (tools/blender/plateau.py et sculpture.py).
