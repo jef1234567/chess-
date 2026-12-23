@@ -23,7 +23,7 @@ Problèmes : en plus des épreuves faites main, une sélection de la [base de pr
 
 Pièces illustrées : jeux « fantasy » et « celtic » de Maurizio Monge ([chess-art](https://github.com/maurimo/chess-art), licence MIT, texte dans `pieces/LICENSE-chess-art.txt`), récupérés depuis le dépôt de Lichess.
 
-Échiquier en 3D : [three.js](https://threejs.org) r180 (licence MIT, texte dans `vendor/three/LICENSE`), copié dans `vendor/three/`. Plateau et pièces 3D : modèle de Flo, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr) (source `tools/blender/source/chess.fbx`), converti avec [Blender](https://www.blender.org) par `tools/blender/plateau.py` en `models/plateau.glb` (couleurs des matériaux et simplification ajoutées).
+Échiquier en 3D : [three.js](https://threejs.org) r180 (licence MIT, texte dans `vendor/three/LICENSE`), copié dans `vendor/three/`. Plateau et pièces 3D : modèle de Flo, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr) (source `tools/blender/source/chess.fbx`), converti avec [Blender](https://www.blender.org) par `tools/blender/plateau.py` en `models/plateau.glb` (modifications : couleurs et veines des matériaux, simplification, tête du cavalier resculptée, couronne du roi et entaille du fou ajoutées, ombres cuites).
 
 Moteur : [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 lite (GPL-3), basé sur [Stockfish](https://github.com/official-stockfish/Stockfish).
 

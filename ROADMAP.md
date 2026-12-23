@@ -210,3 +210,12 @@ Retour de Jean-François (2026-12-18) : sur la Tab A7, rien ne se passe en parti
 - ✅ Bataille navale 3D : chaque navire est mis à l'échelle de ses cases (90 % en longueur, jamais plus large que sa rangée) ; fini le porte-avions trop court et les gros navires qui sortent de la grille.
 - ✅ Testé dans Chromium en 960×600, 1333×800 et 800×1333 (toucher pour jouer, bascule 2D/3D, perte de contexte), vérifications vertes. Caches : `salle-armes-v23`, `bataille-navale-v3`.
 - ⏳ Essai sur la tablette.
+
+## Lot 24 — De plus belles pièces 3D ✅ (sauf essai sur tablette)
+Demande de Jean-François (2026-12-23) : améliorer le rendu des pièces, en gardant le style du jeu de Flo.
+- ✅ Cavaliers : vraie tête de cheval (yeux, naseaux, oreilles, crinière de cuivre) sculptée dans `tools/blender/sculpture.py` sur le socle de Flo ; montrés presque de profil.
+- ✅ Matières : ivoire et ébène finement veinés (deux petites images dans `plateau.glb`), cuivre plus profond qui reflète une salle dessinée dans `js/board3d.js` (fenêtres, lustre), calculée une seule fois au départ.
+- ✅ Lumière : creux ombrés cuits dans le modèle, ombre douce au pied de chaque pièce (un seul appel de dessin), liseré clair sur les pièces sombres.
+- ✅ Vu de haut : couronne à quatre arceaux et croix à quatre branches pour le roi, entaille de cuivre pour le fou, couronne dentelée pour la dame.
+- ✅ Fluidité : environ 172 000 triangles pour les 32 pièces au lieu de 206 000.
+- ⏳ Essai sur la tablette.
