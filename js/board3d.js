@@ -5,7 +5,6 @@
    Seul module ES du jeu : three.js n'existe plus qu'en module. Réglage par joueur : S.vue ("3d" ou "2d"). */
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
-import {RoomEnvironment} from "three/addons/environments/RoomEnvironment.js";
 
 const H=.08; // hauteur du dessus de l'échiquier
 const GLYTYPE={"♚":"k","♛":"q","♜":"r","♝":"b","♞":"n","♟":"p"};
@@ -35,14 +34,14 @@ function creer(){
   const cv=renderer.domElement;cv.className="vue3d";cv.setAttribute("aria-hidden","true");
   cv.addEventListener("webglcontextlost",e=>{e.preventDefault();perdu=true;majVue();if(typeof draw==="function")try{draw();}catch(x){}});
   scene=new THREE.Scene();
-  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(new RoomEnvironment(),.04).texture;pm.dispose();scene.environmentIntensity=.6;
+  const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(salle(),.02).texture;pm.dispose();
   camera=new THREE.PerspectiveCamera(32,1,.1,100);
   hemi=new THREE.HemisphereLight(0xfff4e0,0x2a3557,.35);scene.add(hemi);
-  sol=new THREE.DirectionalLight(0xfff1d6,1.8);sol.position.set(-5,7,2.5);sol.castShadow=true;
+  sol=new THREE.DirectionalLight(0xfff1d6,2.3);sol.position.set(-5,7,2.5);sol.castShadow=true;
   sol.shadow.mapSize.set(FAIBLE?512:1024,FAIBLE?512:1024);Object.assign(sol.shadow.camera,{left:-6,right:6,top:6,bottom:-6,near:1,far:25});sol.shadow.bias=-.0005;sol.shadow.normalBias=.02;
   scene.add(sol);
   bougie=new THREE.PointLight(0xff9a3c,0,16,1.6);bougie.position.set(4.6,2.4,-1.2);scene.add(bougie); // toujours là (éteinte) : pas de recompilation des matériaux
-  halo=lueur(255,40,30);eclat=lueur(255,225,140);
+  creerPieds();halo=lueur(255,40,30);eclat=lueur(255,225,140);
   ambiance();
   // Cadre en bois et dessus peint (cases, marques, flèches) sur une texture.
   const bois=new THREE.MeshStandardMaterial({color:0x4a2a12,roughness:.5,metalness:.05});
@@ -69,12 +68,35 @@ function creer(){
   B.addEventListener("wheel",e=>{if(!actif)return;e.preventDefault();VUE.zoom*=Math.exp(e.deltaY*.0012);placerCamera();vueGarder();},{passive:false});
   B.addEventListener("contextmenu",e=>{if(actif)e.preventDefault();});
 }
+/* Lot 24 : la pièce que les matières reflètent (cuivre, ivoire, ébène) : murs sombres, deux hautes fenêtres et un lustre.
+   Calculée une seule fois au départ : des reflets contrastés sans rien coûter ensuite. */
+function salle(){const s=new THREE.Scene(),mur=new THREE.BoxGeometry(1,1,1);
+  const piece=new THREE.Mesh(mur,new THREE.MeshBasicMaterial({color:new THREE.Color(.42,.37,.33),side:THREE.BackSide}));piece.scale.set(20,12,20);piece.position.y=4;s.add(piece);
+  const pan=(x,y,z,l,h,p,r,v,b)=>{const m=new THREE.Mesh(mur,new THREE.MeshBasicMaterial({color:new THREE.Color(r,v,b)}));m.position.set(x,y,z);m.scale.set(l,h,p);s.add(m);};
+  pan(0,-1.9,0,20,.1,20,.16,.10,.06);                                   // sol en bois
+  pan(-9.8,5,-3,.1,7,3.2,9,8.6,7.8);pan(-9.8,5,3,.1,7,3.2,9,8.6,7.8);    // fenêtres, à gauche
+  pan(3,4,-9.8,9,3.5,.1,4.2,4.6,5.6);                                    // jour froid au fond : liseré sur les pièces sombres
+  pan(9.8,3,2,.1,4,5,1.6,1.1,.7);                                        // mur chaud à droite
+  pan(0,9.8,0,9,.1,9,3.4,3.2,2.9);                                           // lustre
+  return s;}
+/* Ombre douce au pied de chaque pièce : un disque flou par pièce, tous dessinés en un seul appel. */
+let pieds;const PIEDS_MAX=64,mPied=new THREE.Matrix4();
+function creerPieds(){const c=document.createElement("canvas");c.width=c.height=64;const x=c.getContext("2d"),d=x.createRadialGradient(32,32,0,32,32,32);
+  d.addColorStop(0,"rgba(0,0,0,.75)");d.addColorStop(.62,"rgba(0,0,0,.6)");d.addColorStop(.8,"rgba(0,0,0,.2)");d.addColorStop(1,"rgba(0,0,0,0)");x.fillStyle=d;x.fillRect(0,0,64,64);
+  pieds=new THREE.InstancedMesh(new THREE.PlaneGeometry(1.24,1.24).rotateX(-Math.PI/2),
+    new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(c),transparent:true,depthWrite:false,toneMapped:false}),PIEDS_MAX);
+  pieds.count=0;pieds.frustumCulled=false;pieds.renderOrder=1;scene.add(pieds);}
+function majPieds(){let n=0;
+  for(const m of meshes.values()){const u=m.userData;if(n>=PIEDS_MAX||u.tombe||u.vol)continue;
+    const k=(1-Math.min(1,Math.max(0,m.position.y-H)/.9))*(u.t==="p"||u.t==="n"?.88:1);if(k<=0)continue; // pièce soulevée : l'ombre se resserre
+    mPied.makeScale(k,1,k).setPosition(m.position.x,H+.006,m.position.z);pieds.setMatrixAt(n++,mPied);}
+  pieds.count=n;pieds.instanceMatrix.needsUpdate=true;}
 function lueur(r,g,b){const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d"),d=x.createRadialGradient(64,64,0,64,64,64);
   d.addColorStop(0,`rgba(${r},${g},${b},1)`);d.addColorStop(.35,`rgba(${r},${g},${b},.45)`);d.addColorStop(1,`rgba(${r},${g},${b},0)`);x.fillStyle=d;x.fillRect(0,0,128,128);
   const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;
   const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true}));s.visible=false;s.renderOrder=5;scene.add(s);return s;}
 /* Ambiances (réglage S.decor) : jour (la salle d'armes), nuit (clair de lune), bougie (lueur chaude qui vacille). */
-const AMB={jour:{h:.35,hc:0xfff4e0,s:1.8,sc:0xfff1d6,env:.6,expo:.82,b:0},
+const AMB={jour:{h:.25,hc:0xfff4e0,s:2.3,sc:0xfff1d6,env:.6,expo:.9,b:0},
   nuit:{h:.22,hc:0x9db4ff,s:.95,sc:0xb4c8ff,env:.28,expo:.78,b:0},
   bougie:{h:.06,hc:0xffc890,s:.3,sc:0xffb070,env:.14,expo:.9,b:26}};
 function amb(){return AMB[typeof S==="object"&&S&&S.decor]||AMB.jour;}
@@ -160,8 +182,8 @@ function habiller(m){const u=m.userData,mod=modeles&&modeles[u.coul+u.t.toUpperC
 function nouvelle(el){const coul=el.classList.contains("b")?"b":"w";
   const m=new THREE.Group();
   m.userData={t:typeDe(el),coul,sq:null,anim:null,leve:0};habiller(m);scene.add(m);meshes.set(el,m);return m;}
-function orienter(m){ // cavaliers tournés vers l'adversaire, de trois quarts pour voir la tête
-  const bas=(m.userData.coul==="w")!==flip;m.rotation.y=m.userData.t==="n"?(bas?Math.PI/2-.55:-Math.PI/2+.55):(bas?0:Math.PI);}
+function orienter(m){ // cavaliers presque de profil : on reconnaît la tête de cheval, tournée un peu vers l'adversaire ; l'entaille des fous reste face au joueur
+  const bas=(m.userData.coul==="w")!==flip;m.rotation.y=m.userData.t==="n"?(bas?.4:-.4):m.userData.t==="b"||bas?0:Math.PI;}
 
 function sync(t){
   const vus=new Set(),dragEl=typeof glis!=="undefined"&&glis&&glis.bouge?glis.el:null;
@@ -267,6 +289,7 @@ function image(t){if(!actif){boucle=false;return;}
   let occupe=sync(t);
   const sig=signature();let anime=false;
   if(sig!==derniereSig||B.querySelector(".sq.hint,.sq.echec,.sq.pat,.sq .dot,.sq .ring")){anime=peindre(t);derniereSig=sig;}
+  majPieds();
   if(cameraMaj(t))occupe=true;
   if(bougie.intensity>0)bougie.intensity=amb().b*(.9+.07*Math.sin(t/97)+.05*Math.sin(t/41)); // la flamme vacille
   renderer.render(scene,camera);
@@ -302,5 +325,5 @@ window.basculeRoi=couleur=>{bascule2d(couleur);if(!actif||REDUIT())return;
   reveil();};
 const draw2d=window.draw;
 window.draw=(...a)=>{draw2d(...a);majVue();};
-window.B3={majVue,actif:()=>actif,ambiance};
+window.B3={majVue,actif:()=>actif,ambiance,infos:()=>renderer&&{triangles:renderer.info.render.triangles,appels:renderer.info.render.calls}};
 majVue();
