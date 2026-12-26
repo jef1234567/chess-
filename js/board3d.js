@@ -112,47 +112,69 @@ function cameraMaj(t){ // la caméra part de sa place normale (camBase) ; secous
       pos.lerp(new THREE.Vector3(orbite.x*.5+Math.sin(ang)*8,7.5,orbite.z*.5+Math.cos(ang)*8),s);vise.lerp(new THREE.Vector3(orbite.x*.6,.6,orbite.z*.6),s);}}
   if(secousse){const k=(t-secousse)/380;if(k>=1)secousse=0;else{occ=true;const a=.07*(1-k)*(1-k);pos.x+=Math.sin(t*.11)*a;pos.y+=Math.cos(t*.13)*a;pos.z+=Math.sin(t*.07)*a*.5;}}
   camera.position.copy(pos);camera.lookAt(vise);return occ;}
-/* ---------- Vue libre (lot 20) : tourner, pencher, reculer, zoomer ----------
-   Un doigt (ou le bouton gauche) posé hors des cases : tourner et pencher. Deux doigts : pincer pour zoomer,
-   tourner les doigts pour tourner, monter ou descendre pour pencher. Souris : clic droit pour tourner, molette pour zoomer.
+/* ---------- Vue libre (lots 20 et 26) : tourner, pencher, zoomer, déplacer ----------
+   Un doigt (ou le bouton gauche) qui glisse, posé n'importe où sauf sur une pièce à jouer : tourner et pencher.
+   S'il touche sans glisser, c'est un toucher normal de la case, joué quand le doigt se lève.
+   Deux doigts : le plateau suit les doigts (déplacer, pincer pour zoomer, tourner). Souris : clic droit pour tourner, molette pour zoomer.
    Le glisser-déposer des pièces ne change pas. Vue gardée sur l'appareil (salle-armes-vue3d) ; bouton ⌖ pour revenir. */
-const VUE={az:0,el:0,zoom:1};try{const v=JSON.parse(localStorage.getItem("salle-armes-vue3d"));if(v)for(const k in VUE)if(typeof v[k]==="number"&&isFinite(v[k]))VUE[k]=v[k];}catch(e){}
-const base={r:12,el:1.2};
+const VUE={az:0,el:0,zoom:1,px:0,pz:0};try{const v=JSON.parse(localStorage.getItem("salle-armes-vue3d"));if(v)for(const k in VUE)if(typeof v[k]==="number"&&isFinite(v[k]))VUE[k]=v[k];}catch(e){}
+const base={r:12,el:1.2},CENTRE=new THREE.Vector3(0,0,.3);
 function placerCamera(){
   VUE.zoom=Math.min(1.7,Math.max(.4,VUE.zoom));VUE.az=Math.atan2(Math.sin(VUE.az),Math.cos(VUE.az));
   const el=Math.min(1.53,Math.max(.22,base.el+VUE.el));VUE.el=el-base.el;
-  const r=base.r*VUE.zoom,c=camBase.c;
+  VUE.px=Math.min(4,Math.max(-4,VUE.px));VUE.pz=Math.min(4,Math.max(-4,VUE.pz)); // on regarde toujours un point du plateau
+  const r=base.r*VUE.zoom,c=camBase.c.set(CENTRE.x+VUE.px,0,CENTRE.z+VUE.pz);
   camBase.p.set(c.x+Math.sin(VUE.az)*Math.cos(el)*r,c.y+Math.sin(el)*r,c.z+Math.cos(VUE.az)*Math.cos(el)*r);
-  document.body.classList.toggle("vueBougee",Math.abs(VUE.az)>.01||Math.abs(VUE.el)>.01||Math.abs(VUE.zoom-1)>.01);
+  document.body.classList.toggle("vueBougee",Math.abs(VUE.az)>.01||Math.abs(VUE.el)>.01||Math.abs(VUE.zoom-1)>.01||Math.abs(VUE.px)>.05||Math.abs(VUE.pz)>.05);
   if(renderer){cameraMaj(performance.now());camera.updateMatrixWorld();}reveil();}
 function vueGarder(){try{localStorage.setItem("salle-armes-vue3d",JSON.stringify(VUE));}catch(e){}}
-function vueNormale(){VUE.az=VUE.el=0;VUE.zoom=1;placerCamera();vueGarder();}
+function vueNormale(){VUE.az=VUE.el=VUE.px=VUE.pz=0;VUE.zoom=1;placerCamera();vueGarder();}
 const doigts=new Map();let geste=null;
 function mesure(){const p=[...doigts.values()];if(p.length<2)return null;const[a,b]=p;
-  return{d:Math.hypot(b.x-a.x,b.y-a.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),my:(a.y+b.y)/2};}
+  return{d:Math.hypot(b.x-a.x,b.y-a.y)||1,ang:Math.atan2(b.y-a.y,b.x-a.x),mx:(a.x+b.x)/2,my:(a.y+b.y)/2};}
 function annulerPiece(){ // un 2e doigt arrive : la pièce prise au 1er doigt retourne à sa place
   if(typeof glis!=="undefined"&&glis){if(glis.el){glis.el.style.zIndex="";place(glis.el,glis.de);}glis=null;}
   if(typeof clearMarks==="function")clearMarks();if(typeof sel!=="undefined")sel=null;}
-function gesteDebut(e){if(!actif)return;
+const SEUIL=12; // en pixels : en dessous, le doigt touche ; au-dessus, il glisse
+function gesteDebut(e){if(!actif||e.target.closest(".promo"))return;
+  if(e.isPrimary){doigts.clear();geste=null;} // premier doigt posé : on oublie un doigt dont le lever aurait été perdu
   doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
-  const hors=!window.caseDe(e);
-  if(doigts.size>=2){if(!geste||geste.t!=="deux")annulerPiece();geste={t:"deux",m:mesure()};}
-  else if(e.button===2||(e.button===0&&hors))geste={t:"un",x:e.clientX,y:e.clientY};
-  else return;
+  if(doigts.size>=2){if(glis)annulerPiece();geste={t:"deux",m:mesure(),tour:0};}
+  else{const sq=window.caseDe(e);
+    if(e.button===2||(e.button===0&&!sq))geste={t:"un",x:e.clientX,y:e.clientY};
+    else if(e.button===0&&!pieceAPrendre(sq))geste={t:"attente",e};
+    else return;} // pièce à jouer : app.js la prend
   e.stopImmediatePropagation();e.preventDefault();try{B.setPointerCapture(e.pointerId);}catch(x){}}
 function gesteSuite(e){if(!doigts.has(e.pointerId))return;
   if(e.type!=="pointermove"){doigts.delete(e.pointerId);
     if(geste){e.stopImmediatePropagation();
-      if(!doigts.size){geste=null;vueGarder();}
-      else if(geste.t==="deux"&&doigts.size===1){const p=[...doigts.values()][0];geste={t:"un",x:p.x,y:p.y};}} // il reste un doigt : il continue à tourner
+      if(!doigts.size){const g=geste;geste=null;
+        if(g.t!=="attente")vueGarder();
+        else if(e.type==="pointerup"){toucher(g.e);glis=null;}} // le doigt n'a pas glissé : il touchait la case
+      else if(geste.t==="deux"){
+        if(doigts.size===1){const p=[...doigts.values()][0];geste={t:"un",x:p.x,y:p.y};} // il reste un doigt : il continue à tourner
+        else geste.m=mesure();}}
     return;}
   doigts.set(e.pointerId,{x:e.clientX,y:e.clientY});
   if(!geste)return;e.stopImmediatePropagation();
-  if(geste.t==="un"&&doigts.size===1){
+  if(geste.t==="attente"){if(Math.hypot(e.clientX-geste.e.clientX,e.clientY-geste.e.clientY)<SEUIL)return;
+    geste={t:"un",x:e.clientX,y:e.clientY};}
+  else if(geste.t==="un"){
     VUE.az-=(e.clientX-geste.x)*.006;VUE.el+=(e.clientY-geste.y)*.006;geste.x=e.clientX;geste.y=e.clientY;placerCamera();}
-  else if(geste.t==="deux"){const m=mesure();if(!m)return;const a=geste.m;
-    VUE.zoom*=a.d/m.d;let da=m.ang-a.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
-    VUE.az-=da;VUE.el+=(m.my-a.my)*.006;geste.m=m;placerCamera();}}
+  else if(geste.t==="deux")deuxDoigts(mesure());}
+/* Le point du plateau pris entre les deux doigts reste sous eux : on zoome là où l'on pince, et glisser déplace le plateau. */
+function deuxDoigts(m){const a=geste.m;geste.m=m;
+  cameraMaj(performance.now());camera.updateMatrixWorld();
+  const avant=pointeur(a.mx,a.my);
+  let da=m.ang-a.ang;if(da>Math.PI)da-=2*Math.PI;if(da<-Math.PI)da+=2*Math.PI;
+  if(Math.abs(geste.tour)<.14)geste.tour+=da;else VUE.az-=da; // un pincement un peu de travers ne fait pas tourner le plateau
+  VUE.zoom*=a.d/m.d;placerCamera();
+  const apres=pointeur(m.mx,m.my),loin=p=>!p||Math.hypot(p.x,p.z)>12;
+  if(!loin(avant)&&!loin(apres)){VUE.px+=avant.x-apres.x;VUE.pz+=avant.z-apres.z;}
+  else{ // doigts au-dessus de l'horizon (vue presque à plat) : déplacement calculé au centre de l'image
+    const f=2*base.r*VUE.zoom*Math.tan(THREE.MathUtils.degToRad(camera.fov)/2)/(B.clientHeight||600),dx=(m.mx-a.mx)*f,dy=(m.my-a.my)*f/Math.max(.5,Math.sin(base.el+VUE.el)),ca=Math.cos(VUE.az),sa=Math.sin(VUE.az);
+    VUE.px-=dx*ca+dy*sa;VUE.pz+=dx*sa-dy*ca;}
+  placerCamera();}
 document.addEventListener("click",e=>{if(e.target.closest(".bRecentre"))vueNormale();});
 document.querySelectorAll(".jeu .mission .outils .bVue").forEach(b=>b.insertAdjacentHTML("beforebegin",'<button type="button" class="bRecentre" aria-label="Revenir à la vue normale" title="Revenir à la vue normale">⌖</button>'));
 function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(!w||!h)return;
@@ -163,7 +185,7 @@ function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(
   const coins=[[-b,0,-b],[b,0,-b],[-b,0,b],[b,0,b],[-4,hp,-3.5],[4,hp,-3.5]].map(c=>new THREE.Vector3(...c));
   for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.34);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     if(coins.every(c=>{const v=c.clone().project(camera);return Math.abs(v.x)<=.985&&Math.abs(v.y)<=.985;}))break;}
-  base.r=camera.position.distanceTo(camBase.c);base.el=Math.asin((camera.position.y-camBase.c.y)/base.r);
+  base.r=camera.position.distanceTo(CENTRE);base.el=Math.asin(camera.position.y/base.r);
   placerCamera();}
 
 /* ---------- Correspondance case ↔ position ---------- */

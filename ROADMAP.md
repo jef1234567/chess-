@@ -231,3 +231,12 @@ Demande de Jean-François (2026-12-26) : vérifier tout le jeu, surtout l'interf
 - ✅ Bataille navale en 2D : message visible sous le bandeau en portrait, grilles côte à côte quand le téléphone est couché.
 - ✅ Vérifié : `tools/verifier-regles.js` (nouveau, dans l'Action), les 2 392 problèmes, bataille navale ; écrans mesurés de 320×568 à 1280×800 pour un petit, un enfant et un adulte.
 - ⏳ Essai sur le téléphone.
+
+## Lot 26 — Bouger le plateau 3D de près ✅ (sauf essai sur le téléphone)
+Demande de Jean-François (2026-12-26) : aux échecs, de près, le plateau ne bouge pas, il faut s'y reprendre à plusieurs fois.
+- Cause : un doigt ne tournait la vue que posé hors des cases ; de près, les cases remplissent l'écran, donc plus aucune prise. Le zoom visait toujours le centre du plateau, impossible à déplacer.
+- ✅ Un doigt qui glisse tourne et penche la vue depuis n'importe où, sauf depuis une pièce que le joueur peut jouer (elle se déplace, comme avant). Toucher une case sans glisser joue le coup quand le doigt se lève.
+- ✅ Deux doigts : le plateau suit les doigts. On zoome là où l'on pince et on peut déplacer le plateau (avant : monter ou descendre penchait la vue, ce qui se fait maintenant à un doigt).
+- ✅ Regarder à deux doigts ne désélectionne plus la pièce choisie ; une pièce déjà choisie peut être glissée.
+- ✅ Vérifié dans Chromium en 412×860 avec de vrais touchers : de près, la vue répond à tous les glissements essayés (aucun avant). Cache : `salle-armes-v27`.
+- ⏳ Essai sur le téléphone.
