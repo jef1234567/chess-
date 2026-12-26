@@ -22,7 +22,7 @@ Licence : GPL-3 (fichier `LICENSE`), imposée par Stockfish.
 - `js/board3d.js` : vue 3D (three.js), seul module ES (chargé après les scripts classiques, via une carte d'import) ; miroir de l'échiquier 2D, qui garde toute la logique.
 - `vendor/three/` : three.js r180 (MIT) et trois extensions, ne pas modifier. `models/plateau.glb` : plateau et pièces 3D (modèle de Flo, CC BY 4.0), convertis depuis `tools/blender/source/chess.fbx` par `tools/blender/plateau.py` et `sculpture.py` (tête du cavalier, veines, ombres cuites ; ne pas modifier à la main, relancer le script).
 - `vendor/stockfish/` : Stockfish.js 19 lite mono-fil (npm `stockfish` 19.0.1, GPL-3), ne pas modifier ; lancé en Web Worker.
-- `tools/verif-lib.js` : règles de vérification partagées ; `tools/verifier.js` : vérification des problèmes ; `tools/verifier-cache.js` : contrôle de la liste de `sw.js`. Lancés par `.github/workflows/verifier.yml`.
+- `tools/verif-lib.js` : règles de vérification partagées ; `tools/verifier.js` : vérification des problèmes ; `tools/verifier-regles.js` : règles des échecs (coups possibles, roque, nulles, temps écoulé) ; `tools/verifier-cache.js` : contrôle de la liste de `sw.js`. Lancés par `.github/workflows/verifier.yml`.
 - `chess.js` : règles du jeu (chess.js 0.10.3, BSD-2), ne pas modifier.
 - `sw.js` + `manifest.webmanifest` : installation et cache hors ligne.
 - `fonts/`, `icons/`, `pieces/` (jeux de pièces SVG, MIT) : ressources locales.

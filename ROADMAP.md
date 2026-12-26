@@ -219,3 +219,15 @@ Demande de Jean-François (2026-12-23) : améliorer le rendu des pièces, en gar
 - ✅ Vu de haut : couronne à quatre arceaux et croix à quatre branches pour le roi, entaille du fou doublée de cuivre et tournée vers le joueur, couronne dentelée pour la dame.
 - ✅ Fluidité : environ 172 000 triangles pour les 32 pièces au lieu de 206 000.
 - ⏳ Essai sur la tablette.
+
+## Lot 25 — Vérification totale, interface sur téléphone ✅ (sauf essai sur le téléphone)
+Demande de Jean-François (2026-12-26) : vérifier tout le jeu, surtout l'interface sur téléphone (boutons du haut, son mal coupé, écran qui dépasse) et toutes les règles.
+- ✅ Promotion : au doigt, en touchant la case d'arrivée, le choix de la pièce se refermait aussitôt et le pion ne pouvait pas être promu. Corrigé.
+- ✅ Bandeau déplié (⋯) en portrait : il poussait l'écran jusqu'à 80 px trop large et écrasait le titre ; les boutons ont maintenant leur propre ligne. Téléphone couché et petits écrans : tout tient sans défiler.
+- ✅ Son coupé = silence complet et immédiat (bruitages en cours, musique, voix), échecs et bataille navale. ♪ remet le son si tout était coupé.
+- ✅ 2D/3D : si Android ferme la 3D, le bouton la relance (il restait sans effet) ; elle revient seule si c'est arrivé en arrière-plan.
+- ✅ Règles : temps écoulé contre un adversaire qui ne peut plus faire mat = nulle (règle FIDE 6.9), au tournoi et au duel. Explications des coups de roi impossibles corrigées. Coups du duel en notation française.
+- ✅ « Nouvelle » et « Abandonner » demandent « Sûr ? » pendant une partie.
+- ✅ Bataille navale en 2D : message visible sous le bandeau en portrait, grilles côte à côte quand le téléphone est couché.
+- ✅ Vérifié : `tools/verifier-regles.js` (nouveau, dans l'Action), les 2 392 problèmes, bataille navale ; écrans mesurés de 320×568 à 1280×800 pour un petit, un enfant et un adulte.
+- ⏳ Essai sur le téléphone.

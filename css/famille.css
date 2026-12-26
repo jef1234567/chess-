@@ -90,3 +90,14 @@ body.age-adulte .parchemin p.astuce{opacity:.75}
 
 /* Lien vers l'autre jeu de la famille (bataille navale) */
 .autre-jeu{display:block;margin:14px auto 0;width:max-content;padding:10px 18px;border-radius:14px;background:#13315c;border:2px solid #3b74b0;color:#eef4fa;font-weight:800;text-decoration:none}
+
+/* Petits joueurs sur petit téléphone : tailles normales, sinon il ne reste plus de place pour l'échiquier. */
+@media (max-height:700px) and (max-width:699px),(max-height:500px){
+  body.age-petit{font-size:16px}
+  body.age-petit .mission h2{font-size:1rem}
+  body.age-petit .mission p,body.age-petit .parchemin p{font-size:.95rem}
+  body.age-petit .chip{min-height:34px;padding:5px 11px;font-size:.85rem}
+  body.age-petit .jeu .actions button{min-height:44px;font-size:.9rem}
+}
+@media (max-height:500px){body.age-petit .jeu .actions button{min-height:38px}}
+@media (max-width:350px){body.age-petit .jeu .actions button{font-size:.78rem}}

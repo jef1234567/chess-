@@ -80,7 +80,7 @@ function dAdopter(j,nouvelle){ // partie reçue : on joue les coups qui manquent
   if(nouvelle||enRevue||j.coups.length-avant!==1){dAfficher();}
   else{G.move(j.coups[avant]);const h=G.history({verbose:true});animMove(h[h.length-1]);}
   if(nouvelle)dMsg(`${j.p>1?"Revanche !":"Le duel commence !"} Tu as les <b>${dCamp()==="w"?"blancs":"noirs"}</b>.${dPeutJouer()?" À toi de jouer.":""}`);
-  else if(!dFin())dMsg(`<b>${esc(D.adv||"Ton adversaire")}</b> a joué <b>${D.jeu.coups[D.jeu.coups.length-1]}</b>. À toi !`);
+  else if(!dFin())dMsg(`<b>${esc(D.adv||"Ton adversaire")}</b> a joué <b>${fr(D.jeu.coups[D.jeu.coups.length-1])}</b>. À toi !`);
   dEntete();
 }
 
@@ -99,7 +99,7 @@ function dEntete(){
   penduleAff("dPendule",D.jeu.temps,dCamp(),D.adv||"Adversaire",D.termine||!D.jeu.coups.length?null:g.turn());$("dTrait").className="trait "+(g.turn()==="b"?"b":"w");
   $("dTitre").textContent=D.adv?`Duel contre ${D.adv}`:"Duel à distance";
   $("dTexte").textContent=dTermine()?"La partie est finie.":g.turn()===dCamp()?"À toi de jouer.":`${D.adv||"Ton adversaire"} réfléchit…`;
-  $("dRevanche").hidden=!dTermine();$("dAbandon").disabled=dTermine();
+  $("dRevanche").hidden=!dTermine();$("dAbandon").hidden=dTermine();
 }
 function dJouer(vm){
   clearMarks();sel=null;
@@ -114,13 +114,14 @@ function dFin(){ // vrai si la partie est finie ; bilan et archive une seule foi
   let res,txt;
   if(j.fin&&j.fin.abandon){const moi=j.fin.abandon===D.role;res=moi?"abandon":"victoire";
     txt=moi?"Tu as abandonné. Ce n'est que partie remise !":`<span class="ok">${esc(D.adv||"Ton adversaire")} abandonne : tu gagnes !</span>`;}
+  else if(j.fin&&j.fin.temps&&!peutMater(g,j.fin.temps===D.role?(dCamp()==="w"?"b":"w"):dCamp())){res="nulle";const n=nulleExpliquer(g,dCamp(),"temps");txt=`<span class="ok">Temps écoulé, mais partie nulle.</span> ${n.texte}`;}
   else if(j.fin&&j.fin.temps){const moi=j.fin.temps===D.role;res=moi?"defaite":"victoire";
     txt=moi?"Ton temps est écoulé ! Ce n'est que partie remise.":`<span class="ok">Le temps de ${esc(D.adv||"ton adversaire")} est écoulé : tu gagnes !</span>`;}
   else if(g.in_checkmate()){const gagne=g.turn()!==dCamp();res=gagne?"victoire":"defaite";
     txt=gagne?`<span class="ok">Échec et mat ! Tu as gagné le duel !</span>`:`Échec et mat… ${esc(D.adv||"Ton adversaire")} gagne cette fois. Le conseil de guerre peut t'aider !`;}
   else{res="nulle";const n=nulleExpliquer(g,dCamp());txt=`<span class="ok">Partie nulle : ${n.titre.toLowerCase().replace(/ !$/,"")}.</span> ${n.texte}`;}
   if(S.duelArchive!==D.code+":"+j.p){S.duelArchive=D.code+":"+j.p;
-    if(res==="nulle")nulleScene(g,dCamp(),0);
+    if(res==="nulle")nulleScene(g,dCamp(),0,j.fin&&j.fin.temps?"temps":null);
     const b=S.duels;b[{victoire:"v",defaite:"d",abandon:"d",nulle:"n"}[res]]++;
     if(res==="victoire"){gagnerXP(30);setTimeout(()=>{SON.victoire();confettis();sceau("Victoire !",false,1800);},900);}
     if(j.coups.length>=2){S.parties.unshift({d:Date.now(),niv:"duel",adv:D.adv,camp:dCamp(),coups:j.coups.slice(),res});S.parties=S.parties.slice(0,20);}
@@ -173,7 +174,7 @@ function dOnglet(){ // à l'ouverture de l'onglet Duel
   $("dCopier").onclick=()=>{const t=`${dJoli(D.code)} ${dLienInvitation()}`;
     (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$("dEtatInv").textContent="Copié ! Colle-le dans un message.",()=>$("dEtatInv").textContent=`Code : ${dJoli(D.code)}`);};
   $("dAnnulerInv").onclick=dQuitter;$("dJouerDeja").onclick=()=>dEcran("jeu")||dMontrerJeu();
-  $("dAbandon").onclick=dAbandonner;$("dRevanche").onclick=dRevanche;
+  $("dRevanche").onclick=dRevanche;
   $("dQuitter").onclick=()=>{if(D.jeu&&!dTermine()&&D.jeu.coups.length&&!$("dQuitter").dataset.sur){$("dQuitter").dataset.sur=1;$("dQuitter").textContent="Sûr ?";
       setTimeout(()=>{delete $("dQuitter").dataset.sur;$("dQuitter").textContent="Quitter";},3000);return;}
     delete $("dQuitter").dataset.sur;$("dQuitter").textContent="Quitter";dQuitter();};

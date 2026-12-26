@@ -202,11 +202,12 @@ function tArchiver(res){
 function tFinTemps(c){
   if(!T.g||T.etat==="fini")return;
   T.jeton++;MOTEUR.stop();T.etat="fini";promoFermer();
-  const gagne=c!==T.camp,b=S.tournoi.bilan[T.niv.k]||{v:0,n:0,d:0};let txt;
-  if(gagne){b.v++;gagnerXP(T.niv.xp);txt=`<span class="ok">Le temps de ${T.niv.chev} est écoulé : tu gagnes ! +${T.niv.xp} XP</span>`;
+  const nulle=!peutMater(T.g,c==="w"?"b":"w"),gagne=!nulle&&c!==T.camp,b=S.tournoi.bilan[T.niv.k]||{v:0,n:0,d:0};let txt;
+  if(nulle){b.n++;const gain=Math.round(T.niv.xp/2);gagnerXP(gain);const n=nulleScene(T.g,T.camp,gain,"temps");txt=`<span class="ok">Partie nulle. +${gain} XP</span><br>${n.texte}`;}
+  else if(gagne){b.v++;gagnerXP(T.niv.xp);txt=`<span class="ok">Le temps de ${T.niv.chev} est écoulé : tu gagnes ! +${T.niv.xp} XP</span>`;
     tPlus(()=>{SON.victoire();confettis();sceau("Victoire !",false,1800);},300);}
   else{b.d++;SON.rate();txt=`<span class="ko">Ton temps est écoulé !</span> <b>${T.niv.chev}</b> gagne cette fois. Essaie une pendule plus longue, ou sans pendule.`;}
-  S.tournoi.bilan[T.niv.k]=b;tArchiver(gagne?"victoire":"defaite");tSauver();majEntete();hautsVerifier();
+  S.tournoi.bilan[T.niv.k]=b;tArchiver(nulle?"nulle":gagne?"victoire":"defaite");tSauver();majEntete();hautsVerifier();
   tMsg(txt);tEntete();$("tAbandon").disabled=true;
 }
 function tAbandonner(){
@@ -216,6 +217,7 @@ function tAbandonner(){
   tArchiver("abandon");tSauver();
   tMsg(`Tu as abandonné. Ce n'est que partie remise !`);tEntete();$("tAbandon").disabled=true;
 }
+function tNouvelle(){T.jeton++;MOTEUR.stop();if(T.etat!=="fini"){T.etat="fini";S.tournoi.partie=null;save();}tChoisir();}
 function tChoisir(){ // retour à l'écran de choix
   $("tChoix").hidden=false;$("tJeu").hidden=true;tChoixMaj();
 }
@@ -242,7 +244,5 @@ function tChoixMaj(){
   $("tFinales").onclick=e=>{const b=e.target.closest(".chip");if(!b)return;ac();MOTEUR.demarrer();$("tConseil").hidden=true;tCommencer("finale:"+b.dataset.f,"w");$("tAbandon").disabled=false;};
   $("tAnnuler").onclick=tAnnuler;
   $("tGo").onclick=()=>{ac();MOTEUR.demarrer();$("tConseil").hidden=true;tCommencer(nv.querySelector(".on").dataset.k,cp.querySelector(".on").dataset.k,penduleChoisie("tPendules"));$("tAbandon").disabled=false;};
-  $("tNouvelle").onclick=()=>{T.jeton++;MOTEUR.stop();if(T.etat!=="fini"){T.etat="fini";S.tournoi.partie=null;save();}tChoisir();};
-  $("tAbandon").onclick=tAbandonner;
   $("tConseil").onclick=()=>conseilOuvrir(0);
 })();

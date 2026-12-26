@@ -199,11 +199,12 @@ function pourquoiPas(de,a,dire){
   if(!S.aides){dire(`<span class="ko">Coup illégal.</span>`);return;} // sans aides (adultes) : pas d'explication
   const g=new Chess(G.fen()),echecAvant=g.in_check();
   let msg;
-  if(p.type==="k"&&Math.abs(files.indexOf(de[0])-files.indexOf(a[0]))===2&&de[1]===a[1])
+  const pas=Math.max(Math.abs(files.indexOf(de[0])-files.indexOf(a[0])),Math.abs(de[1]-a[1]));
+  if(p.type==="k"&&de===(p.color==="w"?"e1":"e8")&&de[1]===a[1]&&"cg".includes(a[0]))
     msg="Tu ne peux pas roquer maintenant : le roi ou la tour a déjà bougé, une pièce gêne, ou le roi passerait par une case attaquée.";
   else{
     g.remove(de);g.remove(a);g.put(p,a); // la pièce posée là : le roi serait-il en échec ?
-    if(g.in_check())msg=echecAvant?"Ton roi est en échec : ce coup ne le sauve pas. Prends la pièce qui attaque, mets une pièce devant, ou bouge ton roi !"
+    if(g.in_check()&&!(p.type==="k"&&pas>1))msg=echecAvant?"Ton roi est en échec : ce coup ne le sauve pas. Prends la pièce qui attaque, mets une pièce devant, ou bouge ton roi !"
       :p.type==="k"?"Ton roi serait en échec sur cette case : elle est attaquée.":`${NOMS[p.type]} protège ton roi : s'il bouge, ton roi est en échec. Il est cloué !`;
     else msg=`${NOMS[p.type]} ne peut pas aller là : ${{p:"il avance tout droit et prend en diagonale.",n:"il saute en L.",b:"il va en diagonale, sans sauter par-dessus les pièces.",r:"elle va tout droit, sans sauter par-dessus les pièces.",q:"elle va tout droit ou en diagonale, sans sauter par-dessus les pièces.",k:"il avance d'une case."}[p.type]}`;
   }
@@ -235,8 +236,6 @@ $("bIndice").onclick=()=>{if(SM==="lecon"){if(etat==="jeu"&&L.passe===2){leconMo
   if(indice===1){$("parch").innerHTML=`<p>Indice 1 : la pièce qui brille est celle à jouer. ${etoilesHTML(etoilesDe(1))}</p>`;$("bIndice").textContent="Indice 2";}
   else{sqEl(mv.to).classList.add("hint");$("parch").innerHTML=`<p>Indice 2 : elle va sur l'autre case qui brille. ${etoilesHTML(etoilesDe(2))}</p>`;$("bIndice").textContent="Solution";}};
 $("bSolution").onclick=()=>{if(SM==="menace"){menaceSolution();return;}if(SM)return;if(etat!=="jeu")return;indice=3;bilan(false,0);$("parch").innerHTML=`<p><span class="ko">Voici la solution.</span> <b>Joue toi-même le coup de la flèche verte</b> pour voir ce qui se passe.</p>`;corriger();$("bIndice").disabled=true;$("bSolution").disabled=true;iaBouton("bExplique","parch",()=>iaQuestionEpreuve(null));finEpreuve(false);};
-$("bSon").onclick=()=>{S.son=!S.son;save();$("bSon").textContent="Son : "+(S.son?"oui":"non");$("bSon").setAttribute("aria-pressed",S.son);};
-$("bSon").textContent="Son : "+(S.son?"oui":"non");
 $("nom").addEventListener("input",e=>{S.nom=e.target.value;save();majEntete();});
 /* Onglets. L'échiquier est partagé : il passe d'un onglet à l'autre avec sa partie. */
 let mode="salle";
@@ -294,7 +293,7 @@ function pleinEcran(){
   if(document.fullscreenElement||matchMedia("(display-mode: fullscreen)").matches||!d.requestFullscreen)return;
   d.requestFullscreen({navigationUI:"hide"}).catch(()=>{});
 }
-addEventListener("pointerdown",pleinEcran,{passive:true});
+addEventListener("click",pleinEcran); // au « click », une fois le toucher fini : l'écran ne bouge plus sous le doigt entre l'appui et le lever
 function majPlein(){$("apPlein").classList.toggle("on",!!S.pleinEcran);$("apPlein").setAttribute("aria-pressed",!!S.pleinEcran);$("apPlein").textContent="Plein écran : "+(S.pleinEcran?"oui":"non");}
 $("apPlein").onclick=()=>{S.pleinEcran=!S.pleinEcran;save();majPlein();
   if(!S.pleinEcran&&document.fullscreenElement)document.exitFullscreen().catch(()=>{});
@@ -320,7 +319,8 @@ if("serviceWorker" in navigator){addEventListener("load",()=>navigator.serviceWo
   function maj(){document.body.classList.toggle("replie",replie);
     document.querySelectorAll(".bPlus").forEach(b=>{b.setAttribute("aria-expanded",String(!replie));b.textContent=replie?"⋯":"✕";});}
   document.addEventListener("click",e=>{
-    if(e.target.closest(".bVue")){S.vue=(S.vue||window.VUE_DEFAUT||"3d")==="2d"?"3d":"2d";save();if(window.B3)B3.majVue();if(typeof majApparence==="function")majApparence();}
+    if(e.target.closest(".bVue")){S.vue=(window.B3?B3.actif():(S.vue||window.VUE_DEFAUT||"3d")==="3d")?"2d":"3d";save(); // on part de ce qui est affiché, pas du réglage
+      if(window.B3)B3.choisir();if(typeof majApparence==="function")majApparence();}
     else if(e.target.closest(".bPlus")){replie=!replie;try{localStorage.setItem("salle-armes-replie",replie?"1":"0");}catch(err){}maj();}
   });
   maj();

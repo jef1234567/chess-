@@ -313,10 +313,10 @@ h3.sep{margin-top:18px}
 .promo{position:absolute;inset:0;z-index:8;display:grid;place-items:center;background:#0a0f22b0;touch-action:manipulation}
 .promo-boite{background:var(--nuit-2);border:2px solid var(--or);border-radius:14px;padding:4cqw 4cqw 3cqw;text-align:center;box-shadow:0 12px 30px #000a;width:86%}
 .promo-boite p{margin:0 0 3cqw;font-family:var(--f-titre);color:var(--or-pale);font-size:clamp(16px,5cqw,30px)}
-.promo-choix{display:grid;grid-template-columns:repeat(4,1fr);gap:2.5cqw;margin-bottom:3cqw}
-.promo-choix button{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:2cqw 1cqw;background:var(--case-claire);color:#2a1e05;border:2px solid #6a5a2a;border-radius:12px;min-height:0}
+.promo-choix{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2.5cqw;margin-bottom:3cqw}
+.promo-choix button{display:flex;flex-direction:column;align-items:center;gap:1cqw;padding:2cqw 0;background:var(--case-claire);color:#2a1e05;border:2px solid #6a5a2a;border-radius:12px;min-height:0}
 .promo-choix button:focus-visible,.promo-choix button:hover{border-color:var(--or);background:var(--or-pale)}
-.promo-choix em{font-style:normal;font-size:clamp(11px,2.8cqw,18px)}
+.promo-choix em{font-style:normal;font-size:clamp(10px,2.8cqw,18px)}
 .pp{display:grid;place-items:center;width:15cqw;height:15cqw;font-family:var(--f-piece);font-style:normal;line-height:1}
 .pp img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 3px #0006)}
 .pp span{font-size:12cqw}
@@ -332,7 +332,8 @@ button.cp.retour{background:linear-gradient(180deg,var(--or-pale),var(--or));col
 .pendules{flex:none;display:flex;gap:8px}
 .horloge{flex:1;display:flex;align-items:center;gap:6px;padding:3px 10px;border-radius:10px;background:var(--nuit-2);border:1px solid #2c3a66;font-size:.85rem;color:var(--texte-doux);min-width:0;overflow:hidden;white-space:nowrap}
 .horloge .trait{width:14px;height:14px;border-width:1px}
-.horloge b{margin-left:auto;font-size:1.15rem;color:var(--texte);font-variant-numeric:tabular-nums}
+.horloge span{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.horloge b{flex:none;margin-left:auto;font-size:1.15rem;color:var(--texte);font-variant-numeric:tabular-nums}
 .horloge.actif{border-color:var(--or);background:#24427f;color:var(--texte)}
 .horloge.urgent b{color:#ffb3b8}
 .horloge.actif.urgent{animation:alerteTag .5s ease-in-out infinite alternate}
@@ -371,7 +372,7 @@ body.v3d .plateau::before{display:none}
 .mission>div:nth-child(2){flex:1;min-width:0}
 .outils{flex:none;display:flex;gap:6px;align-items:center}
 .outils button{min-height:36px;padding:4px 8px;font-size:.85rem;border-radius:10px}
-.bVue{display:flex;gap:2px;padding:3px!important}
+.bVue{display:flex;align-items:center;gap:2px;padding:3px!important}
 .bVue span{padding:3px 7px;border-radius:7px;color:var(--texte-doux)}
 body:not(.v3d) .bVue [data-v="2d"],body.v3d .bVue [data-v="3d"]{background:var(--or-pale);color:#2a1d08;font-weight:800}
 body.sans3d .bVue{display:none}
@@ -408,6 +409,27 @@ body.v3d.vueBougee .bRecentre{display:inline-block}
   .jeu>.mission>div:nth-child(2){flex:1 1 120px}
   .jeu>.mission .outils{flex:1 0 100%;justify-content:flex-end;flex-wrap:wrap}
 }
+/* Lot 25 : téléphone tenu droit. Déplié (⋯), le bandeau passe sur deux lignes : titre et thème en haut, boutons dessous sur toute
+   la largeur. Avant, les boutons poussaient le bandeau hors de l'écran et le titre s'écrivait une lettre par ligne. */
+.app{overflow-x:hidden}
+.outils .bSon2[aria-pressed="false"]{background:#5a1d24}
+.jeu .actions button{flex:1 1 auto}
+@media (orientation:portrait) and (max-width:699px){
+  body:not(.replie) .jeu>.mission{flex-wrap:wrap;row-gap:6px}
+  body:not(.replie) .jeu>.mission>div:nth-child(2){flex:1 1 0}
+  body:not(.replie) .jeu>.mission .outils{flex:1 0 100%;justify-content:space-between}
+  body:not(.replie) .jeu>.mission .outils button{flex:1 1 auto;min-width:0;justify-content:center}
+  .jeu .actions{gap:5px}
+}
+@media (max-width:350px){.bVue span{padding:3px 4px}.bPlus{min-width:32px}.mission{gap:7px;padding-inline:8px}.mission h2{font-size:.88rem}.jeu .actions button{font-size:.78rem;padding-inline:4px}}
+/* Téléphone couché : pas de place pour l'en-tête à côté des outils (on change de joueur dans « Mon blason »). */
+@media (orientation:landscape) and (max-height:500px){.app:has(>section.jeu:not([hidden]),>section:not([hidden])>.jeu:not([hidden]))>header{display:none}}
+/* Petit téléphone : l'échiquier d'abord, le message défile s'il est long. */
+@media (orientation:portrait) and (max-height:700px){
+  .app:has(>section.jeu:not([hidden]),>section:not([hidden])>.jeu:not([hidden]))>header{display:none}
+  .jeu>.parchemin{max-height:4.6rem}
+}
+.chips.wrap .chip{max-width:100%;white-space:normal}
 /* Navigateur sans requêtes de conteneur (Chrome d'origine de la Tab A7 après réinitialisation) : js/app.js mesure
    les cases et pose --q (1 % de l'échiquier) et --m (1 % du petit côté de la zone de jeu) ; le plateau est placé en absolu. */
 @supports not (container-type:size){

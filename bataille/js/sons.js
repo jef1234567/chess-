@@ -1,12 +1,13 @@
 /* Sons synthétisés (aucun fichier), vibrations et voix. Rien ne sonne tant que les sons sont coupés. */
 "use strict";
 const SON=(()=>{
-  let ctx=null,actif=true,voix=false;
+  let ctx=null,sortie=null,actif=true,voix=false; // sortie : volume commun, débranché quand on coupe le son (les bruits en cours s'arrêtent)
+  function taire(){if(sortie){sortie.disconnect();sortie=null;}try{if("speechSynthesis" in window)speechSynthesis.cancel();}catch(e){}}
   function ac(){if(!actif)return null;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();if(ctx.state==="suspended")ctx.resume();}catch(e){ctx=null;}return ctx;}
   function bruit(d){const c=ctx,b=c.createBuffer(1,Math.max(1,c.sampleRate*d|0),c.sampleRate),x=b.getChannelData(0);for(let i=0;i<x.length;i++)x[i]=Math.random()*2-1;
     const s=c.createBufferSource();s.buffer=b;return s;}
   function env(g,t,a,v,d){g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(v,t+a);g.gain.exponentialRampToValueAtTime(0.0001,t+d);}
-  function son(f){const c=ac();if(!c)return;try{f(c,c.currentTime,c.destination);}catch(e){}}
+  function son(f){const c=ac();if(!c)return;try{if(!sortie){sortie=c.createGain();sortie.connect(c.destination);}f(c,c.currentTime,sortie);}catch(e){}}
   // bruit filtré (souffle, grondement, eau)
   function souffle(c,t,dest,{d=.5,f1=800,f2=800,q=1,type="lowpass",v=.5,a=.01,dt=0}={}){
     const s=bruit(d),fl=c.createBiquadFilter(),g=c.createGain();fl.type=type;fl.Q.value=q;
@@ -16,7 +17,7 @@ const SON=(()=>{
     const o=c.createOscillator(),g=c.createGain();o.type=type;o.frequency.setValueAtTime(f1,t+dt);o.frequency.exponentialRampToValueAtTime(f2,t+dt+d);
     env(g,t+dt,a,v,d);o.connect(g).connect(dest);o.start(t+dt);o.stop(t+dt+d+.05);}
   return {
-    get actif(){return actif;},set actif(v){actif=!!v;},
+    get actif(){return actif;},set actif(v){actif=!!v;if(!actif)taire();},
     get voix(){return voix;},set voix(v){voix=!!v;},
     reveil:ac,
     clic(){son((c,t,d)=>ton(c,t,d,{f1:900,f2:600,d:.06,v:.08,type:"triangle"}));},
