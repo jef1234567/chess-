@@ -21,7 +21,8 @@ const FAIBLE=!!(navigator.deviceMemory&&navigator.deviceMemory<=3);
 window.VUE_DEFAUT=FAIBLE?"2d":"3d";
 const veut3d=()=>typeof S==="object"&&S&&(S.vue||window.VUE_DEFAUT)==="3d";
 const WEBGL=(()=>{try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"));}catch(e){return false;}})();
-let perdu=false; // contexte WebGL perdu (mémoire saturée) : on repasse en 2D au lieu d'un échiquier vide
+let retour=false; // contexte perdu pendant que l'appli était en arrière-plan : la 3D revient toute seule au retour
+let ecoute=false,perdu=false; // contexte WebGL perdu (mémoire saturée) : on repasse en 2D au lieu d'un échiquier vide
 const webglOk=()=>WEBGL&&!perdu;
 document.body.classList.toggle("sans3d",!WEBGL);
 
@@ -32,7 +33,8 @@ function creer(){
   renderer.shadowMap.enabled=true;renderer.shadowMap.type=FAIBLE?THREE.PCFShadowMap:THREE.PCFSoftShadowMap;
   renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=.82;
   const cv=renderer.domElement;cv.className="vue3d";cv.setAttribute("aria-hidden","true");
-  cv.addEventListener("webglcontextlost",e=>{e.preventDefault();perdu=true;majVue();if(typeof draw==="function")try{draw();}catch(x){}});
+  const cree=renderer;
+  cv.addEventListener("webglcontextlost",e=>{if(renderer!==cree)return;e.preventDefault();perdu=true;retour=document.hidden;majVue();if(typeof draw==="function")try{draw();}catch(x){}});
   scene=new THREE.Scene();
   const pm=new THREE.PMREMGenerator(renderer);scene.environment=pm.fromScene(salle(),.02).texture;pm.dispose();
   camera=new THREE.PerspectiveCamera(32,1,.1,100);
@@ -58,6 +60,7 @@ function creer(){
     tous.Plateau.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});tous.Plateau.position.set(0,H,0);scene.add(tous.Plateau);
     cadre.visible=liseré.visible=false;dessus.position.y=H+.003;dessus.receiveShadow=false;dessus.material.depthWrite=false;
     modeles=tous;derniereSig="";for(const m of meshes.values())habiller(m);taille();},undefined,()=>{modeles=null;});
+  if(ecoute)return;ecoute=true; // 3D recréée après une perte de contexte : les écouteurs sont déjà posés
   new ResizeObserver(taille).observe(B);
   new MutationObserver(reveil).observe(B,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
   B.addEventListener("pointermove",e=>{souris.x=e.clientX;souris.y=e.clientY;if(actif)reveil();},true);
@@ -307,6 +310,15 @@ function majVue(){
   else if(renderer){renderer.domElement.remove();for(const m of[...meshes.values(),...ejectees])scene.remove(m);meshes.clear();ejectees.length=0;}
 }
 
+/* Choix du joueur (bouton 2D|3D, blason) : si la 3D avait planté, on la recrée au lieu de laisser le bouton sans effet. */
+function relancer(){
+  if(!perdu)return;
+  if(renderer){try{renderer.dispose();}catch(e){}renderer.domElement.remove();}
+  meshes.clear();ejectees.length=0;renderer=null;modeles=null;derniereSig="";orbite=null;secousse=0;perdu=retour=false;
+}
+function choisir(){if(veut3d()){relancer();try{majVue();}catch(e){perdu=true;renderer=null;actif=false;B.classList.remove("v3d");document.body.classList.remove("v3d");}}else majVue();}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&retour&&veut3d())choisir();});
+
 /* Branchements sur board.js et app.js (scripts classiques, fonctions globales). */
 const caseDe2d=window.caseDe;
 window.caseDe=e=>{if(!actif)return caseDe2d(e);const p=pointeur(e.clientX,e.clientY);return p?depuisXZ(p.x,p.z):null;};
@@ -325,5 +337,5 @@ window.basculeRoi=couleur=>{bascule2d(couleur);if(!actif||REDUIT())return;
   reveil();};
 const draw2d=window.draw;
 window.draw=(...a)=>{draw2d(...a);majVue();};
-window.B3={majVue,actif:()=>actif,ambiance,infos:()=>renderer&&{triangles:renderer.info.render.triangles,appels:renderer.info.render.calls}};
+window.B3={majVue,choisir,actif:()=>actif,ambiance,infos:()=>renderer&&{triangles:renderer.info.render.triangles,appels:renderer.info.render.calls}};
 majVue();

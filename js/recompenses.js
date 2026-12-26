@@ -68,7 +68,7 @@ function majApparence(){
 }
 $("vBlason").addEventListener("click",e=>{
   const b=e.target.closest(".chip[data-g]");if(!b||b.disabled)return;
-  if(b.dataset.g==="pieces")S.pieces=b.dataset.k;else if(b.dataset.g==="vue"){S.vue=b.dataset.k;if(window.B3)B3.majVue();}else{S.plateau=b.dataset.k;appliquerPlateau();}
+  if(b.dataset.g==="pieces")S.pieces=b.dataset.k;else if(b.dataset.g==="vue"){S.vue=b.dataset.k;if(window.B3)B3.choisir();}else{S.plateau=b.dataset.k;appliquerPlateau();}
   save();majApparence();
 });
 appliquerPlateau();

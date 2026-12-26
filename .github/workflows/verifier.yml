@@ -17,3 +17,5 @@ jobs:
         run: node tools/verifier-cache.js
       - name: Vérifier les règles de la bataille navale
         run: node tools/verifier-bataille.js
+      - name: Vérifier les règles des échecs
+        run: node tools/verifier-regles.js

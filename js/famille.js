@@ -88,7 +88,7 @@ $("bIndice").addEventListener("click",()=>{if(SM!=="pieces"||etat!=="jeu")return
 /* ---------- Voix : les petits entendent les messages (synthèse vocale de l'appareil, sans réseau de notre part) ---------- */
 const PIECE_DITE={R:"roi",D:"dame",T:"tour",F:"fou",C:"cavalier"};
 function parler(txt){
-  if(!S.voix||!("speechSynthesis" in window)||!txt)return;
+  if(!S.voix||!S.son||!("speechSynthesis" in window)||!txt)return;
   txt=txt.replace(/[★☆✓]/g,"").replace(/\bXP\b/g,"points").replace(/\b([RDTFC])x?([a-h][1-8])/g,(m,p,c)=>PIECE_DITE[p]+" en "+c);
   try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(txt);u.lang="fr-FR";u.rate=.95;speechSynthesis.speak(u);}catch(e){}
 }
@@ -187,7 +187,7 @@ function majJoueur(){
 }
 $("jAges").onclick=e=>{const b=e.target.closest("[data-age]");if(!b)return;PROFIL.age=+b.dataset.age;famSave();location.reload();};
 $("jAides").onclick=()=>{S.aides=!S.aides;save();majJoueur();};
-$("jVoix").onclick=()=>{S.voix=!S.voix;save();majJoueur();if(S.voix)parler("La voix est en marche.");};
+$("jVoix").onclick=()=>{S.voix=!S.voix;if(S.voix)S.son=true;save();majJoueur();majAmbiance();if(!S.voix)voixTaire();if(S.voix)parler("La voix est en marche.");};
 
 /* ---------- Habillage selon le joueur ---------- */
 document.documentElement.style.setProperty("--perso",PROFIL.c);

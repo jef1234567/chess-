@@ -6,19 +6,21 @@ function majAmbiance(){
   const d=AMBIANCES[S.decor]?S.decor:"jour";
   for(const k in AMBIANCES)document.body.classList.toggle("amb-"+k,k===d);
   if(window.B3&&B3.ambiance)B3.ambiance();
-  if(S.musique)musiqueDemarrer();else musiqueArreter();
+  if(S.musique&&S.son)musiqueDemarrer();else musiqueArreter();
   majBoutonsSon();
 }
 function majBoutonsSon(){
-  document.querySelectorAll(".bMus").forEach(b=>{b.setAttribute("aria-pressed",String(!!S.musique));b.classList.toggle("on",!!S.musique);});
+  const mus=!!(S.musique&&S.son); // son coupé : la musique se tait aussi
+  document.querySelectorAll(".bMus").forEach(b=>{b.setAttribute("aria-pressed",String(mus));b.classList.toggle("on",mus);});
   document.querySelectorAll(".bSon2").forEach(b=>{b.setAttribute("aria-pressed",String(!!S.son));b.textContent=S.son?"🔊":"🔇";});
   $("bSon").textContent="Son : "+(S.son?"oui":"non");$("bSon").setAttribute("aria-pressed",S.son);
   if($("apSon")){$("apSon").textContent="Sons : "+(S.son?"oui":"non");$("apSon").classList.toggle("on",!!S.son);$("apSon").setAttribute("aria-pressed",!!S.son);}
-  if($("apMusique")){$("apMusique").textContent="Musique : "+(S.musique?"oui":"non");$("apMusique").classList.toggle("on",!!S.musique);$("apMusique").setAttribute("aria-pressed",!!S.musique);}
+  if($("apMusique")){$("apMusique").textContent="Musique : "+(mus?"oui":"non");$("apMusique").classList.toggle("on",mus);$("apMusique").setAttribute("aria-pressed",mus);}
   if($("apDecor"))$("apDecor").innerHTML=Object.entries(AMBIANCES).map(([k,n])=>`<button type="button" class="chip${(S.decor||"jour")===k?" on":""}" data-decor="${k}">${n}</button>`).join("");
 }
-function basculeSon(){S.son=!S.son;save();majBoutonsSon();}
-function basculeMusique(){S.musique=!S.musique;save();majAmbiance();}
+// Le bouton son coupe ou remet tout : bruitages, musique et voix. Demander la musique quand tout est coupé remet le son.
+function basculeSon(){S.son=!S.son;save();if(!S.son)sonCouper();majAmbiance();if(S.son)SON.coup();}
+function basculeMusique(){if(!S.son){S.son=true;S.musique=true;}else S.musique=!S.musique;save();majAmbiance();}
 
 /* ---------- Rejouer ----------
    Tournoi et duel : on passe par la revue des coups (la partie n'est jamais modifiée ; un toucher sur l'échiquier arrête).
@@ -68,7 +70,7 @@ document.addEventListener("click",e=>{
   else if(b.matches(".bFilm"))rejouer(true);
   else{S.decor=b.dataset.decor;save();majAmbiance();}
 });
-$("bSon").addEventListener("click",majBoutonsSon);
+$("bSon").onclick=()=>{ac();basculeSon();};
 addEventListener("pointerdown",()=>{if(S.musique)musiqueDemarrer();},{passive:true}); // le navigateur n'autorise le son qu'après un toucher
 // Changement de joueur : chacun retrouve son ambiance et sa musique.
 const majApparence19=majApparence;

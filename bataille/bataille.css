@@ -186,3 +186,27 @@ body.grosse main{animation:secousse .7s 2}
 }
 /* Sans requêtes de conteneur (vieux Chrome) : js/jeu.js pose --cw, la largeur d'une case en pixels. */
 @supports not (container-type:inline-size){.grille .nav.v img{width:calc(var(--l) * var(--cw,40px))}}
+/* Téléphone tenu droit, en 2D : le message sous le bandeau (il était plus bas que l'écran). */
+@media (orientation:portrait) and (max-width:699px){
+  body:not(.plein) #eJeu{display:flex;flex-direction:column}
+  body:not(.plein) #eJeu>.bandeau{order:-2;font-size:1.05rem;padding:6px 12px;margin-bottom:0}
+  body:not(.plein) #eJeu>.message{order:-1;margin:6px 0;font-size:1rem;line-height:1.3;min-height:2.6em}
+}
+/* Téléphone couché : la grande grille à gauche sur toute la hauteur, le reste à droite. */
+@media (orientation:landscape) and (max-height:500px){
+  .barre{padding-block:2px}.barre button.petit{padding-block:2px}
+  main{padding-block:6px}
+  .cadre-place{max-width:none;width:calc(100vh - 56px);width:calc(100dvh - 56px);margin:0}
+  #ePlace,body:not(.plein) #eJeu{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:16px;align-content:start}
+  #ePlace>*,body:not(.plein) #eJeu>*{grid-column:2}
+  #ePlace>.cadre-place{grid-column:1;grid-row:1/span 4}
+  body:not(.plein) .mers:not(.cache3d){display:contents}
+  body:not(.plein) .bloc h3,body:not(.plein) .bloc .flotte{display:none}
+  body:not(.plein) .bloc.adv{grid-column:1;grid-row:1/span 5;max-width:none;width:calc(100vh - 56px);width:calc(100dvh - 56px);margin:0}
+  body:not(.plein) .bloc.moi{display:block;grid-column:2;max-width:none;width:calc(100vh - 210px);width:calc(100dvh - 210px);min-width:130px;margin:0 auto}
+  body:not(.plein) .bloc.moi .lab{font-size:.5rem;line-height:1}
+  body:not(.plein) .bandeau{font-size:1rem;padding:4px 10px;margin-bottom:4px}
+  body:not(.plein) .message{font-size:.95rem;line-height:1.25;margin:0 0 4px;order:-1}
+  body:not(.plein) .actions{margin-top:6px}
+  body:not(.plein) .actions button{padding:4px 12px;min-height:40px;font-size:1rem}
+}
