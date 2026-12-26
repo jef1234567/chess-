@@ -214,17 +214,24 @@ function pourquoiPas(de,a,dire){
 function caseDe(e){const r=B.getBoundingClientRect();let f=Math.floor((e.clientX-r.left)/r.width*8),rr=Math.floor((e.clientY-r.top)/r.height*8);
   if(f<0||f>7||rr<0||rr>7)return null;if(flip){f=7-f;rr=7-rr;}return files[f]+(8-rr);}
 let glis=null;
-B.addEventListener("pointerdown",e=>{if(e.button>0)return;const sq=caseDe(e);if(!sq)return;ac();
+/* Une pièce que le joueur peut prendre maintenant ? Sinon, en 3D, le doigt qui glisse fait tourner le plateau (board3d.js). */
+function pieceAPrendre(sq){
+  if(!sq||REJEU||RV.actif||B.querySelector(".promo"))return false;
+  const p=G.get(sq);if(!p||p.color!==G.turn())return false;
+  return mode==="duel"?dPeutJouer():mode==="tournoi"?($("cJeu").hidden?tPeutJouer():cPeutJouer()):SM!=="menace"&&SM!=="pieces"&&(etat==="jeu"||etat==="corrige");}
+function toucher(e){if(e.button>0)return;const sq=caseDe(e);if(!sq)return;ac();
   if(REJEU&&!REJEU.rv)return; // lot 19 : le dernier coup est en train d'être rejoué
   if(B.querySelector(".promo"))return;
   if(RV.actif&&(mode==="tournoi"||mode==="duel")){revueQuitter();return;} // on revoyait un ancien coup : retour à la partie
   if(mode==="tournoi"&&$("cJeu").hidden&&T.g&&T.etat==="pense"){tMsg(`Attends ton tour : <b>${T.niv.chev}</b> réfléchit…`);return;}
   if(mode==="duel"&&D.jeu&&!dTermine()&&G.turn()!==dCamp()){dMsg(`Attends ton tour : <b>${esc(D.adv||"ton adversaire")}</b> réfléchit…`);return;}
-  tap(sq);
-  if(sel===sq&&pieces[sq]){glis={de:sq,el:pieces[sq],x:e.clientX,y:e.clientY,bouge:false};try{B.setPointerCapture(e.pointerId);}catch(x){}}});
+  const deja=sel===sq&&pieceAPrendre(sq); // pièce déjà choisie : on peut la glisser ; la toucher sans glisser la repose
+  if(!deja)tap(sq);
+  if(sel===sq&&pieces[sq]){glis={de:sq,el:pieces[sq],x:e.clientX,y:e.clientY,bouge:false,deja};try{B.setPointerCapture(e.pointerId);}catch(x){}}}
+B.addEventListener("pointerdown",toucher);
 B.addEventListener("pointermove",e=>{if(!glis)return;const dx=e.clientX-glis.x,dy=e.clientY-glis.y;
   if(!glis.bouge&&Math.hypot(dx,dy)<8)return;glis.bouge=true;glis.el.style.zIndex=6;glis.el.style.transform=tr(glis.de,` translate(${dx}px,${dy}px) scale(1.15)`);});
-function finGlisse(e){if(!glis)return;const g=glis;glis=null;if(!g.bouge)return;
+function finGlisse(e){if(!glis)return;const g=glis;glis=null;if(!g.bouge){if(g.deja&&sel===g.de)tap(g.de);return;}
   g.el.style.zIndex="";place(g.el,g.de);const sq=caseDe(e);if(sq&&sq!==g.de&&sel===g.de){poseDirecte=true;tap(sq);poseDirecte=false;}}
 B.addEventListener("pointerup",finGlisse);B.addEventListener("pointercancel",e=>{if(glis){glis.el.style.zIndex="";place(glis.el,glis.de);glis=null;}});
 $("bSuivant").onclick=()=>{ac();if(ch.dataset.f==="menace")menaceSuivante();else if(ch.dataset.f==="pieces")piecesSuivante();else charger(choisir());};
