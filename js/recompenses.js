@@ -62,13 +62,15 @@ function majApparence(){
   $("apPieces").innerHTML=Object.entries(JEUX_PIECES).map(([k,n])=>puce("pieces",k,n,HAUTS.some(h=>h.prix==="pieces:"+k)?"pieces:"+k:null,S.pieces===k)).join("");
   $("apPlateaux").innerHTML=Object.entries(PLATEAUX).map(([k,p])=>puce("plateau",k,p.nom,HAUTS.some(h=>h.prix==="plateau:"+k)?"plateau:"+k:null,S.plateau===k)).join("");
   $("apVue").innerHTML=[["3d","En relief (3D)"],["2d","À plat (2D)"]].map(([k,n])=>puce("vue",k,n,null,(S.vue||window.VUE_DEFAUT||"3d")===k)).join("");
+  $("apStyle").innerHTML=[["chevaliers","Chevaliers"],["flo","Royaume de Flo"]].map(([k,n])=>puce("style3d",k,n,null,(S.style3d||"chevaliers")===k)).join("");
   $("hauts").innerHTML=HAUTS.map(h=>{const ok=S.hauts.includes(h.k);
     return `<div class="haut${ok?"":" verrou"}"><b>${h.nom}</b><span>${h.desc}</span>${h.prix?`<span class="prix">${ok?"Débloqué":"Récompense"} : ${prixNom(h.prix)}</span>`:""}</div>`;}).join("");
   $("hautsNb").textContent=`${S.hauts.length}/${HAUTS.length}`;
 }
 $("vBlason").addEventListener("click",e=>{
   const b=e.target.closest(".chip[data-g]");if(!b||b.disabled)return;
-  if(b.dataset.g==="pieces")S.pieces=b.dataset.k;else if(b.dataset.g==="vue"){S.vue=b.dataset.k;if(window.B3)B3.choisir();}else{S.plateau=b.dataset.k;appliquerPlateau();}
+  if(b.dataset.g==="pieces")S.pieces=b.dataset.k;else if(b.dataset.g==="vue"){S.vue=b.dataset.k;if(window.B3)B3.choisir();}
+  else if(b.dataset.g==="style3d"){S.style3d=b.dataset.k;if(window.B3)B3.majVue();}else{S.plateau=b.dataset.k;appliquerPlateau();}
   save();majApparence();
 });
 appliquerPlateau();

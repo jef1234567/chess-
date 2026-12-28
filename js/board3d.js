@@ -1,7 +1,8 @@
 /* Échiquier en 3D (three.js) : un miroir de l'échiquier 2D de board.js.
    Les cases, les pièces et les règles restent dans le DOM (invisible en 3D) : ce module lit leur état
    et le dessine en relief. Plateau et pièces : models/plateau.glb (converti par tools/blender/plateau.py) ;
-   en attendant son chargement, un cadre simple et des cylindres. Les pièces prises sont éjectées du plateau.
+   en attendant son chargement, un cadre simple et des cylindres.
+   Second style (réglage S.style3d) : models/chevaliers.glb, sculpté par tools/blender/chevaliers.py. Les pièces prises sont éjectées du plateau.
    Seul module ES du jeu : three.js n'existe plus qu'en module. Réglage par joueur : S.vue ("3d" ou "2d"). */
 import * as THREE from "three";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
@@ -55,11 +56,7 @@ function creer(){
   dessus.rotation.x=-Math.PI/2;dessus.position.y=H;dessus.receiveShadow=true;scene.add(dessus);
   mats={w:new THREE.MeshStandardMaterial({color:0xf1dfb6,roughness:.3,metalness:0}),
         b:new THREE.MeshStandardMaterial({color:0x2c2533,roughness:.28,metalness:.1})};
-  new GLTFLoader().load("models/plateau.glb",g=>{const tous={};g.scene.traverse(o=>{if(/^([wb][KQRBNP]|Plateau)$/.test(o.name))tous[o.name]=o;});
-    if(!tous.Plateau)return;
-    tous.Plateau.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});tous.Plateau.position.set(0,H,0);scene.add(tous.Plateau);
-    cadre.visible=liseré.visible=false;dessus.position.y=H+.003;dessus.receiveShadow=false;dessus.material.depthWrite=false;
-    modeles=tous;derniereSig="";for(const m of meshes.values())habiller(m);taille();},undefined,()=>{modeles=null;});
+  charger();
   if(ecoute)return;ecoute=true; // 3D recréée après une perte de contexte : les écouteurs sont déjà posés
   new ResizeObserver(taille).observe(B);
   new MutationObserver(reveil).observe(B,{subtree:true,childList:true,attributes:true,attributeFilter:["class"]});
@@ -71,6 +68,34 @@ function creer(){
   B.addEventListener("wheel",e=>{if(!actif)return;e.preventDefault();VUE.zoom*=Math.exp(e.deltaY*.0012);placerCamera();vueGarder();},{passive:false});
   B.addEventListener("contextmenu",e=>{if(actif)e.preventDefault();});
 }
+/* Styles 3D (lot 27) : « chevaliers » (personnages sculptés, bronze et ivoire, marbre) ou « flo » (le jeu de Flo).
+   b : demi-largeur du cadre ; hp : hauteur des pièces du fond ; pente : recul de la caméra par rapport à sa hauteur. */
+const STYLES={chevaliers:{f:"models/chevaliers.glb",b:4.93,hp:2.4,pente:.56,cl:"#e4e4e0",sb:"#26232c"},flo:{f:"models/plateau.glb",b:4.62,hp:2.3,pente:.358,cl:"#f0dcb8",sb:"#5a3518"}};
+let styleVoulu="",style=STYLES.flo; // style demandé (peut être en cours de chargement), style affiché
+const styleChoisi=()=>typeof S==="object"&&S&&STYLES[S.style3d]?S.style3d:"chevaliers";
+function charger(k=styleChoisi(),secours=false){
+  const pour=renderer;styleVoulu=styleChoisi();
+  const garde=()=>renderer===pour&&(secours||styleVoulu===k); // le joueur a pu changer de style entre-temps
+  const rate=()=>{if(garde()&&!modeles&&!secours)charger(k==="flo"?"chevaliers":"flo",true);}; // style absent du cache : l'autre dépanne
+  new GLTFLoader().load(STYLES[k].f,g=>{if(!garde())return;
+    const tous={};let bronze=null;g.scene.traverse(o=>{if(/^([wb][KQRBNP]|Plateau)$/.test(o.name))tous[o.name]=o;else if(o.name==="Bronze")bronze=o.material;});
+    if(!tous.Plateau)return rate();
+    if(bronze)for(const t of "KQRBNP"){const o=tous["b"+t]=tous["w"+t].clone();o.material=bronze;}
+    g.scene.traverse(o=>{if(o.isMesh)alleger(o.material);});
+    if(bronze)bronze.color.setScalar(1.55); // un peu plus clair que le modèle : lisible sur les cases noires
+    if(modeles)jeter(modeles);
+    tous.Plateau.traverse(o=>{if(o.isMesh)o.receiveShadow=true;});tous.Plateau.position.set(0,H,0);scene.add(tous.Plateau);
+    cadre.visible=liseré.visible=false;dessus.position.y=H+.003;dessus.receiveShadow=false;dessus.material.depthWrite=false;
+    modeles=tous;style=STYLES[k];derniereSig="";for(const m of meshes.values())habiller(m);taille();},undefined,rate);
+}
+/* Textures : nettes en vue rasante ; moitié moins grandes sur une petite tablette. */
+function alleger(m){for(const t of [m.map,m.normalMap]){if(!t||t.userData.vu)continue;t.userData.vu=true;
+  t.anisotropy=FAIBLE?1:Math.min(8,renderer.capabilities.getMaxAnisotropy());
+  const i=t.image;if(!FAIBLE||!i||i.width<=1024)continue;
+  const c=document.createElement("canvas");c.width=c.height=1024;c.getContext("2d").drawImage(i,0,0,1024,1024);if(i.close)i.close();t.image=c;t.needsUpdate=true;}}
+function jeter(tous){scene.remove(tous.Plateau); // l'ancien style rend sa mémoire
+  for(const r of Object.values(tous))r.traverse(o=>{if(!o.isMesh)return;o.geometry.dispose();
+    for(const m of [].concat(o.material)){if(m.map)m.map.dispose();if(m.normalMap)m.normalMap.dispose();m.dispose();}});}
 /* Lot 24 : la pièce que les matières reflètent (cuivre, ivoire, ébène) : murs sombres, deux hautes fenêtres et un lustre.
    Calculée une seule fois au départ : des reflets contrastés sans rien coûter ensuite. */
 function salle(){const s=new THREE.Scene(),mur=new THREE.BoxGeometry(1,1,1);
@@ -181,9 +206,9 @@ function taille(){if(!renderer)return;const w=B.clientWidth,h=B.clientHeight;if(
   renderer.setSize(w,h,false);camera.aspect=w/h;
   // Vue du joueur, un peu penchée ; recul calculé pour que tout l'échiquier tienne, même en format étroit.
   // On recule jusqu'à ce que les quatre coins du cadre (et le haut des pièces du fond) tiennent dans l'image.
-  const b=modeles?4.62:4.45,hp=modeles?2.3:1.1;
+  const b=modeles?style.b:4.45,hp=modeles?style.hp:1.1,pente=modeles&&w>h*.9?style.pente:.358; // en portrait, vue plus haute : des cases plus grandes sous le doigt
   const coins=[[-b,0,-b],[b,0,-b],[-b,0,b],[b,0,b],[-4,hp,-3.5],[4,hp,-3.5]].map(c=>new THREE.Vector3(...c));
-  for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.34);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
+  for(let d=8;d<60;d+=.2){camera.position.set(0,d*.95,d*.95*pente);camera.lookAt(0,0,.3);camera.updateProjectionMatrix();camera.updateMatrixWorld();
     if(coins.every(c=>{const v=c.clone().project(camera);return Math.abs(v.x)<=.985&&Math.abs(v.y)<=.985;}))break;}
   base.r=camera.position.distanceTo(CENTRE);base.el=Math.asin(camera.position.y/base.r);
   placerCamera();}
@@ -208,7 +233,9 @@ function nouvelle(el){const coul=el.classList.contains("b")?"b":"w";
   const m=new THREE.Group();
   m.userData={t:typeDe(el),coul,sq:null,anim:null,leve:0};habiller(m);scene.add(m);meshes.set(el,m);return m;}
 function orienter(m){ // cavaliers presque de profil : on reconnaît la tête de cheval, tournée un peu vers l'adversaire ; l'entaille des fous reste face au joueur
-  const bas=(m.userData.coul==="w")!==flip;m.rotation.y=m.userData.t==="n"?(bas?.4:-.4):m.userData.t==="b"||bas?0:Math.PI;}
+  // style « chevaliers » : chacun fait face à l'adversaire, le cavalier un peu de profil
+  const bas=(m.userData.coul==="w")!==flip;if(modeles&&style===STYLES.chevaliers){m.rotation.y=(bas?0:Math.PI)+(m.userData.t==="n"?(bas?-.6:.6):0);return;}
+  m.rotation.y=m.userData.t==="n"?(bas?.4:-.4):m.userData.t==="b"||bas?0:Math.PI;}
 
 function sync(t){
   const vus=new Set(),dragEl=typeof glis!=="undefined"&&glis&&glis.bouge?glis.el:null;
@@ -279,7 +306,7 @@ function signature(){let s=flip+"|"+getComputedStyle(document.documentElement).g
 function peindre(t){
   const c=ctx2,u=128,cs=getComputedStyle(document.documentElement);
   // Avec le plateau modélisé, les cases sont dans le modèle : on ne peint ici que les marques, sur fond transparent.
-  const cl=modeles?"#f0dcb8":cs.getPropertyValue("--case-claire").trim()||"#d6cfbd",sb=modeles?"#5a3518":cs.getPropertyValue("--case-sombre").trim()||"#56739a";
+  const cl=modeles?style.cl:cs.getPropertyValue("--case-claire").trim()||"#d6cfbd",sb=modeles?style.sb:cs.getPropertyValue("--case-sombre").trim()||"#56739a";
   const puls=.5+.5*Math.sin(t/260);let anime=false;
   if(modeles)c.clearRect(0,0,8*u,8*u);
   for(const q of B.querySelectorAll(".sq")){const[cc,r]=xy(q.dataset.sq),x=cc*u,y=r*u,k=q.classList;
@@ -326,6 +353,7 @@ function image(t){if(!actif){boucle=false;return;}
 function majVue(){
   const veut=veut3d()&&webglOk();
   if(veut&&!renderer)creer();
+  else if(veut&&styleVoulu!==styleChoisi())charger(); // autre joueur ou autre style
   if(veut===actif){if(actif&&renderer.domElement.parentNode!==B){B.appendChild(renderer.domElement);derniereSig="";}return reveil();} // draw() vide l'échiquier
   actif=veut;B.classList.toggle("v3d",actif);document.body.classList.toggle("v3d",actif);
   if(actif){B.appendChild(renderer.domElement);derniereSig="";taille();}
@@ -336,7 +364,7 @@ function majVue(){
 function relancer(){
   if(!perdu)return;
   if(renderer){try{renderer.dispose();}catch(e){}renderer.domElement.remove();}
-  meshes.clear();ejectees.length=0;renderer=null;modeles=null;derniereSig="";orbite=null;secousse=0;perdu=retour=false;
+  meshes.clear();ejectees.length=0;renderer=null;modeles=null;style=STYLES.flo;derniereSig="";orbite=null;secousse=0;perdu=retour=false;
 }
 function choisir(){if(veut3d()){relancer();try{majVue();}catch(e){perdu=true;renderer=null;actif=false;B.classList.remove("v3d");document.body.classList.remove("v3d");}}else majVue();}
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&retour&&veut3d())choisir();});
