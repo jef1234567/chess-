@@ -25,6 +25,8 @@ Pièces illustrées : jeux « fantasy » et « celtic » de Maurizio Monge ([che
 
 Échiquier en 3D : [three.js](https://threejs.org) r180 (licence MIT, texte dans `vendor/three/LICENSE`), copié dans `vendor/three/`. Plateau et pièces 3D : modèle de Flo, sous licence [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.fr) (source `tools/blender/source/chess.fbx`), converti avec [Blender](https://www.blender.org) par `tools/blender/plateau.py` en `models/plateau.glb` (modifications : couleurs et veines des matériaux, simplification, tête du cavalier resculptée, couronne du roi et entaille du fou en cuivre, ombres cuites).
 
+Second style 3D « Chevaliers » (`models/chevaliers.glb`) : sculptures et plateau originaux du projet (GPL-3), générés par `python3 tools/blender/chevaliers.py`. Le style se choisit dans « Mon blason », « Pièces en 3D ».
+
 Moteur : [Stockfish.js](https://github.com/nmrugg/stockfish.js) 19 lite (GPL-3), basé sur [Stockfish](https://github.com/official-stockfish/Stockfish).
 
 Règles du jeu : [chess.js](https://github.com/jhlywa/chess.js) (BSD-2). Polices : Uncial Antiqua, Nunito, Noto Sans Symbols 2 (SIL OFL).

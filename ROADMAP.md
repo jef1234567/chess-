@@ -240,3 +240,12 @@ Demande de Jean-François (2026-12-26) : aux échecs, de près, le plateau ne bo
 - ✅ Regarder à deux doigts ne désélectionne plus la pièce choisie ; une pièce déjà choisie peut être glissée.
 - ✅ Vérifié dans Chromium en 412×860 avec de vrais touchers : de près, la vue répond à tous les glissements essayés (aucun avant). Cache : `salle-armes-v27`.
 - ⏳ Essai sur le téléphone.
+
+## Lot 27 — Pièces 3D « Chevaliers » (sauf essai sur téléphone et tablette)
+Demande de Jean-François (2026-12-28), photos d'un échiquier de chevaliers à l'appui : refaire ce style dans le jeu, très ressemblant.
+- Choix : le dépôt étant public, sculptures originales dans le même esprit (mêmes personnages, matières et plateau), pas de copie du modèle du commerce ; photos absentes du dépôt.
+- ✅ Six personnages sculptés : roi couronné appuyé sur son épée, dame casquée en robe et voile, fou en évêque à crosse, cavalier sur cheval cabré, tour de briques et son guetteur, pion accroupi sous son écu. Bronze noirci aux arêtes dorées contre ivoire patiné.
+- ✅ Plateau : marbre blanc et noir, filets de mosaïque, cadre noir, frise de losanges, cabochons rouges, médaillons aux angles.
+- ✅ Style au choix par joueur (« Mon blason », « Pièces en 3D ») : Chevaliers (par défaut) ou Royaume de Flo. Caméra un peu plus basse en paysage pour voir les personnages.
+- ✅ Fluidité : environ 153 000 triangles affichés au départ contre 174 000 pour le style de Flo ; textures réduites sur petite tablette. Fichier de 6 Mo de plus à télécharger une fois. Cache : `salle-armes-v28`.
+- ⏳ Essai sur le téléphone et la tablette.
